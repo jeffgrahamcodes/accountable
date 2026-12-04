@@ -1,5 +1,28 @@
 # Status
 
+## How to run
+
+Install these once:
+
+- [Node.js](https://nodejs.org) 24 or later
+- [uv](https://docs.astral.sh/uv/getting-started/installation/), the Python package manager
+- [Google Chrome](https://www.google.com/chrome/), for the end-to-end tests
+
+Then, from this folder:
+
+```
+npm run dev
+```
+
+The first run installs the packages it needs (this needs the internet), creates `data/accountable.db` with the sample data, starts the backend and the frontend and opens the dashboard at http://localhost:5173. Later runs skip the installs and need no internet. Press Ctrl+C to stop.
+
+Other commands:
+
+- `npm run seed` replaces all the data with fresh sample data. It works while the app is running; refresh the browser to see it. Run it after updating the app too, because it rebuilds the tables.
+- `npm test` runs the backend, frontend and end-to-end tests. The tests use their own ports (8100 and 5180) and their own database (`tmp/e2e.db`), so they never touch your data and work while `npm run dev` is running.
+
+If a port is taken (8000 or 5173), the server stops and says which port. Close whatever is using it and run `npm run dev` again.
+
 ## Plan: done
 
 `docs/intent.md` is agreed. The interview settled deletes (linked records are kept and unlinked, and an organization with deals can't be deleted), which links are required, rolled-up timelines, the close date set on Won or Lost, the stage probabilities, the board's Won and Lost columns, the dashboard's 12-month period and 7-day follow-up window, the sample data's business and the data volume.
@@ -16,8 +39,33 @@ Three mockups of the dashboard and the pipeline are in `docs/mockups/`, each as 
 
 Chosen: mockup A's dashboard and mockup C's pipeline, with the board inside A's shell. See "Chosen design" in `docs/spec.md`.
 
-## Build: in progress
+## Build: done
 
-`docs/plan.md` is written: the files that change, the order of work in nine phases, the risks and the tests that prove it works. Nothing is built yet.
+`docs/plan.md` is implemented, all nine phases. `npm test` passes: 128 backend tests (pytest), 61 frontend tests (Vitest) and 41 end-to-end tests (Playwright in Chrome), with every end-to-end test failing on any console error or warning.
 
-Next: question the plan until another engineer could build from it alone, then implement it in a fresh session.
+- Phase 1, skeleton and test harness: done. `npm run dev` installs, starts both servers and opens the shell. `npm test` runs pytest, Vitest and Playwright and passes.
+- Phase 2, database and records: done. Five tables in SQLAlchemy Core, organizations, contacts and deals with their list figures, the main contact rule and the delete rules.
+- Phase 3, stage changes, board places, activities and timelines: done. One function applies the stage rules for both the board and the form; cards are placed by the card they're dropped before.
+- Phase 4, dashboard figures and sample data: done. `GET /api/dashboard` returns every figure. `npm run seed` rebuilds the tables and fills them (60 organizations, 180 contacts, 200 deals, 1,200 activities); a missing database file is seeded on first start. The backend has 128 pytest tests.
+- Phase 5, frontend foundations: done. The API client and hooks, money and date formats, chips, one DataTable for all three tables (sort, search, filters, virtual rows), the four forms with checks that mirror the backend's, and the delete dialog with real counts. 57 Vitest tests.
+- Phase 6, tables, record pages and timelines: done. The three tables, the organization, contact and deal pages, the timelines and Log activity. End-to-end tests for organizations, contacts and deals pass (criteria 2 and 3); the timeline tests that also check the dashboard come with Phase 8.
+- Phase 7, the pipeline board: done. Mockup C's board with dnd-kit: drag between and within columns with a gap where the card will land, keyboard moves on Space, totals that change on drop before the server replies, a failed move put back with a message, and quick drags saved one at a time in order. 11 end-to-end tests, stable over repeated runs.
+- Phase 8, the dashboard: done. Mockup A's dashboard: the summary line, four figures, the revenue line (current month dashed, best month labelled, exact amounts on hover), won and lost bars, the funnel, the open pipeline bar and table, follow-ups that mark done at once, and recent activity. Dashboard and timeline end-to-end tests pass.
+- Phase 9, speed, look and finish: done. At full volume every page shows its data in about 0.5 to 0.6 seconds, search and sort respond in 13 to 50ms, and a dropped card's totals change about 45ms after the drop. The dashboard and board were compared with mockups A and C at 1440 by 900.
+
+### Decided during the build
+
+These differ from, or add to, what `docs/plan.md` says:
+
+- **Library versions.** npm's latest React Router is 8 and TanStack Table is 9. The plan names React Router 7, and Table 9 rewrote its API, so both are pinned: React Router 7 and TanStack Table 8.
+- **`httpx2`, not `httpx`,** for FastAPI's TestClient, because the current Starlette warns that `httpx` is deprecated there.
+- **`--bypass-lock` on the test frontend.** Vite 8 allows one dev server per project. The flag lets `npm test` run while `npm run dev` is running, as the plan requires.
+- **The seed's one transaction** uses Python 3.12's `sqlite3` `autocommit=False`, which puts table drops and creates inside the transaction without raw SQL.
+- **No React StrictMode.** People only run the dev server, where StrictMode renders everything twice. At full volume that doubled the time for the board's totals to change after a drop.
+- **The lifted card isn't tilted,** and cards next to a dropped one don't animate their move. The tilt confused dnd-kit's keyboard moves between columns, and the neighbour animation briefly drew a card above its column.
+
+### Left for the person checking it
+
+Success criterion 8 needs a person: start the app with `npm run dev`, use every section and every action in Chrome the way a salesperson would, check each screen by eye against `docs/mockups/a-dashboard.png` and `docs/mockups/c-pipeline.png`, and keep the browser's console open to confirm it stays clean.
+
+Not tested here: the one command on Windows and Linux. The scripts are written for them (Node scripts, no inline environment variables, child processes started with the shell), but they've only been run on macOS.

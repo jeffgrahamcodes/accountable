@@ -1,0 +1,104 @@
+/* Base type, the shared focus ring, the brand's buttons and inputs, and reduced motion. */
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { color-scheme: light; }
+body {
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  min-width: 1024px;
+}
+#root { min-height: 100vh; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--info-text); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink-muted); }
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 38px; padding: 0 16px; border: 0; border-radius: var(--radius-control);
+  font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--motion), box-shadow var(--motion);
+}
+.btn svg { width: 16px; height: 16px; flex: none; }
+.btn-primary { background: var(--primary); color: var(--ink); }
+.btn-primary:hover { background: #05c793; color: var(--ink); }
+.btn-secondary { background: var(--tint); color: var(--ink); }
+.btn-secondary:hover { background: var(--line); color: var(--ink); }
+.btn-danger { background: var(--alert); color: #fff; font-weight: 700; }
+.btn-danger:hover { background: #e0365f; color: #fff; }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn-small { height: 32px; padding: 0 12px; font-size: 13px; }
+
+.icon-btn {
+  display: inline-grid; place-items: center; flex: none;
+  width: 28px; height: 28px; border: 0; border-radius: 8px; padding: 0;
+  background: transparent; color: var(--ink-muted); cursor: pointer;
+  transition: background-color var(--motion), color var(--motion);
+}
+.icon-btn svg { width: 16px; height: 16px; }
+.icon-btn:hover { background: var(--tint); color: var(--ink); }
+.icon-btn.danger:hover { color: var(--alert-text); }
+
+.link { color: var(--info-text); font-weight: 600; }
+.link:hover { text-decoration: underline; }
+.text-link { color: inherit; text-decoration: none; }
+.text-link:hover { color: var(--info-text); text-decoration: underline; }
+
+/* Inputs */
+.input {
+  width: 100%; height: 38px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: var(--radius-control);
+  background: var(--panel); color: var(--ink); font-size: 14px;
+  transition: border-color var(--motion);
+}
+.input:hover { border-color: var(--mist); }
+.input:focus-visible { outline: 2px solid var(--info); outline-offset: 0; border-color: transparent; }
+.input::placeholder { color: var(--ink-faint); }
+textarea.input { height: auto; min-height: 76px; padding: 10px 12px; resize: vertical; line-height: 1.45; }
+select.input { appearance: none; padding-right: 32px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23456C79' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; }
+.input[aria-invalid="true"] { border-color: var(--alert); }
+.input:disabled { background: var(--tint); color: var(--ink-faint); cursor: default; }
+
+/* Checkbox (Radix) */
+.check {
+  display: inline-grid; place-items: center; flex: none;
+  width: 16px; height: 16px; border-radius: 5px; padding: 0;
+  border: 1.5px solid var(--ink-faint); background: var(--panel);
+  cursor: pointer; color: var(--ink);
+  transition: background-color var(--motion), border-color var(--motion);
+}
+.check:hover { border-color: var(--ink); }
+.check[data-state="checked"] { background: var(--primary); border-color: var(--primary); }
+.check svg { width: 12px; height: 12px; stroke-width: 3; }
+
+/* Toasts (Sonner) */
+[data-sonner-toast] {
+  font-family: var(--sans) !important;
+  border-radius: var(--radius-card) !important;
+  border: 0 !important;
+  box-shadow: 0 6px 20px rgba(7, 59, 76, .16) !important;
+  color: var(--ink) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,2 @@
+.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+.main { min-width: 0; padding: 32px 40px 48px; }

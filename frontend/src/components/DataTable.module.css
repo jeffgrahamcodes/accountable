@@ -1,0 +1,54 @@
+.panel {
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+  background: var(--panel); border-radius: var(--radius-panel); box-shadow: var(--shadow);
+  margin-top: 24px; overflow: hidden;
+}
+.toolbar { display: flex; align-items: center; gap: 16px; padding: 18px 24px 14px; flex-wrap: wrap; }
+.count { font-size: 16px; font-weight: 600; margin-right: auto; font-variant-numeric: tabular-nums; }
+.filters { display: inline-flex; gap: 4px; padding: 3px; background: var(--tint); border-radius: 10px; }
+.filter {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px;
+  border: 0; border-radius: 8px; background: transparent; cursor: pointer;
+  font-size: 13px; font-weight: 600; color: var(--ink-muted);
+  transition: background-color var(--motion), color var(--motion);
+}
+.filter:hover { color: var(--ink); }
+.filter[aria-pressed="true"] { background: var(--panel); color: var(--ink); box-shadow: var(--shadow-card); }
+.filterCount { font-family: var(--mono); font-weight: 500; font-size: 12px; color: var(--ink-muted); }
+.search { position: relative; width: 280px; }
+.search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--ink-muted); pointer-events: none; }
+.search input { padding-left: 34px; }
+
+.scroll { flex: 1; min-height: 0; overflow: auto; position: relative; }
+.table { display: grid; width: 100%; border-collapse: collapse; min-width: 900px; }
+.thead { display: grid; position: sticky; top: 0; z-index: 1; background: var(--panel); }
+.headRow { display: grid; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.th {
+  display: flex; align-items: center; height: 36px; padding: 0 8px;
+  font-size: 12px; font-weight: 600; color: var(--ink-muted); text-align: left; white-space: nowrap;
+}
+.sortButton {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; cursor: pointer;
+}
+.sortButton:hover { color: var(--ink); }
+.sortButton svg { width: 13px; height: 13px; }
+.th[aria-sort] { color: var(--ink); }
+.right { justify-content: flex-end; text-align: right; }
+
+.tbody { display: grid; position: relative; }
+.row {
+  display: grid; position: absolute; left: 0; right: 0; height: 44px; padding: 0 16px;
+  border-bottom: 1px solid var(--line); cursor: pointer; align-items: center;
+}
+.row:hover { background: var(--tint); }
+.row:focus-visible { outline-offset: -2px; }
+.td {
+  display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 8px;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.td > span, .td > a, .td > time { overflow: hidden; text-overflow: ellipsis; }
+.td :global(.mono) { font-size: 13px; }
+.actions { justify-content: flex-end; gap: 2px; opacity: .55; transition: opacity var(--motion); }
+.row:hover .actions, .row:focus-within .actions { opacity: 1; }
+.emptyAction { margin-top: 16px; }

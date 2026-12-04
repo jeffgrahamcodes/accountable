@@ -1,0 +1,5 @@
+.box { display: flex; flex-direction: column; gap: 12px; padding-bottom: 18px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.title { font-size: 16px; font-weight: 600; }
+.row { display: grid; grid-template-columns: 1.2fr 1fr auto; gap: 12px; align-items: end; }
+.submit { height: 38px; }

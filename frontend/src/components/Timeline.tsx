@@ -1,0 +1,169 @@
+/* A timeline: activities and stage changes, newest first. Rolled-up entries
+   link to the record they're on: "on Harbor Point: annual subscription" or
+   "with Dana Ruiz". Activities can be edited, deleted and marked done. */
+
+import { ArrowRight, Check, Pencil, Trash2 } from 'lucide-react';
+import { Checkbox } from 'radix-ui';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { toast } from 'sonner';
+import { errorMessage } from '../api/client';
+import { useUpdateActivity } from '../api/hooks';
+import type { ActivityEntry, RecordRef, StageKey, TimelineEntry } from '../api/types';
+import { formatDate } from '../lib/format';
+import { useStages, useToday } from '../lib/meta';
+import { ActivityForm, TYPE_ICONS, TYPE_LABELS } from './ActivityForm';
+import { TimeText } from './DateText';
+import { DeleteDialog } from './DeleteDialog';
+import { EmptyState } from './EmptyState';
+import { StageDot } from './StageChip';
+import styles from './Timeline.module.css';
+
+export function recordPath(record: RecordRef): string {
+  return `/${record.kind}s/${record.id}`;
+}
+
+export function RecordLink({ record, word = true }: { record: RecordRef; word?: boolean }) {
+  return (
+    <>
+      {word ? (record.kind === 'deal' ? 'on ' : 'with ') : null}
+      <Link className={styles.rec} to={recordPath(record)}>
+        {record.name}
+      </Link>
+    </>
+  );
+}
+
+export function StageMove({ from, to }: { from: StageKey; to: StageKey }) {
+  const { label } = useStages();
+  return (
+    <span className={styles.move}>
+      Moved from <StageDot stage={from} label={label(from)} /> to <StageDot stage={to} label={label(to)} />
+    </span>
+  );
+}
+
+export function EntryIcon({ entry }: { entry: TimelineEntry }) {
+  const Icon = entry.kind === 'activity' ? TYPE_ICONS[entry.type] : ArrowRight;
+  return (
+    <span className={styles.icon} title={entry.kind === 'activity' ? TYPE_LABELS[entry.type] : 'Stage change'}>
+      <Icon aria-hidden="true" />
+    </span>
+  );
+}
+
+export function EntryText({ entry }: { entry: TimelineEntry }) {
+  if (entry.kind === 'stage_change') return <StageMove from={entry.from_stage} to={entry.to_stage} />;
+  return <>{entry.description}</>;
+}
+
+export function entryKindLabel(entry: TimelineEntry): string {
+  return entry.kind === 'activity' ? TYPE_LABELS[entry.type] : 'Stage change';
+}
+
+const STATE_LABELS = { overdue: 'Overdue', due: 'Due', later: '', done: 'Done' } as const;
+
+function FollowUpLine({ entry }: { entry: ActivityEntry }) {
+  const today = useToday();
+  const update = useUpdateActivity();
+  if (!entry.follow_up_date) return null;
+  const state = entry.follow_up_state ?? 'later';
+  const toggle = (checked: boolean) =>
+    update.mutate(
+      { id: entry.id, patch: { done: checked } },
+      { onError: (error) => toast.error(`Couldn't save that. ${errorMessage(error)}`) },
+    );
+  return (
+    <div className={`${styles.followUp} ${styles[state]}`}>
+      <Checkbox.Root
+        className="check"
+        checked={entry.done}
+        onCheckedChange={(checked) => toggle(checked === true)}
+        aria-label={entry.done ? `Mark not done: ${entry.description}` : `Mark done: ${entry.description}`}
+      >
+        <Checkbox.Indicator>
+          <Check aria-hidden="true" />
+        </Checkbox.Indicator>
+      </Checkbox.Root>
+      <span>
+        Follow up <span className="mono">{formatDate(entry.follow_up_date, today, { short: true })}</span>
+      </span>
+      {STATE_LABELS[state] ? <span className={styles.state}>{STATE_LABELS[state]}</span> : null}
+    </div>
+  );
+}
+
+interface Props {
+  entries: TimelineEntry[] | undefined;
+  /** The record whose page this is; entries on other records are rolled up and link to them. */
+  self: { kind: 'organization' | 'contact' | 'deal'; id: number };
+}
+
+export function Timeline({ entries, self }: Props) {
+  const [editing, setEditing] = useState<ActivityEntry | null>(null);
+  const [deleting, setDeleting] = useState<ActivityEntry | null>(null);
+
+  if (!entries) return <p className={styles.loading}>Loading the timeline</p>;
+  if (entries.length === 0) {
+    return <EmptyState compact>No activity yet. Log a call, email or note to start the timeline.</EmptyState>;
+  }
+  return (
+    <>
+      <ol className={styles.list} aria-label="Timeline">
+        {entries.map((entry) => {
+          const rolledUp = !(entry.record.kind === self.kind && entry.record.id === self.id);
+          return (
+            <li key={entry.key} className={styles.entry} data-kind={entry.kind}>
+              <EntryIcon entry={entry} />
+              <div className={styles.body}>
+                <div className={styles.text}>
+                  <EntryText entry={entry} />
+                </div>
+                <div className={styles.meta}>
+                  {entryKindLabel(entry)}
+                  {rolledUp ? (
+                    <>
+                      {' '}
+                      <RecordLink record={entry.record} />
+                    </>
+                  ) : null}
+                </div>
+                {entry.kind === 'activity' ? <FollowUpLine entry={entry} /> : null}
+              </div>
+              <div className={styles.side}>
+                <TimeText value={entry.at} className={styles.time} />
+                {entry.kind === 'activity' ? (
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Edit ${TYPE_LABELS[entry.type].toLowerCase()}: ${entry.description}`}
+                      onClick={() => setEditing(entry)}
+                    >
+                      <Pencil aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      aria-label={`Delete ${TYPE_LABELS[entry.type].toLowerCase()}: ${entry.description}`}
+                      onClick={() => setDeleting(entry)}
+                    >
+                      <Trash2 aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {editing ? <ActivityForm activity={editing} onClose={() => setEditing(null)} /> : null}
+      {deleting ? (
+        <DeleteDialog
+          target={{ kind: 'activity', id: deleting.id, type: deleting.type, at: deleting.at }}
+          onClose={() => setDeleting(null)}
+        />
+      ) : null}
+    </>
+  );
+}

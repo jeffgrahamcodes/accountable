@@ -1,0 +1,58 @@
+/* Brand tokens (spec.md, Visual design), copied from docs/mockups/tokens.css.
+   The fonts are bundled with Fontsource in main.tsx, so they work offline. */
+
+:root {
+  --bg: #F0F4F5;
+  --panel: #FFFFFF;
+  --ink: #073B4C;
+  --ink-muted: #456C79;
+  --ink-faint: #6A8994;
+  --line: #E3EAEC;
+  --tint: #F5F8F9;
+
+  --primary: #06D6A0;
+  --secondary: #FFC145;
+  --tertiary: #F78C6B;
+  --info: #118AB2;
+  --alert: #EF476F;
+  --mist: #CDD8DB;
+  --midnight: #073B4C;
+
+  --primary-text: #037C5D;
+  --secondary-text: #8A6825;
+  --tertiary-text: #A15B46;
+  --info-text: #0F7799;
+  --alert-text: #C43A5B;
+
+  --sans: 'Instrument Sans', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --shadow: 0 1px 2px rgba(7, 59, 76, .04), 0 2px 12px rgba(7, 59, 76, .05);
+  --shadow-card: 0 1px 2px rgba(7, 59, 76, .06), 0 1px 6px rgba(7, 59, 76, .04);
+  --shadow-lift: 0 14px 32px rgba(7, 59, 76, .20), 0 2px 6px rgba(7, 59, 76, .10);
+
+  /* Stage colors (spec decision 1) and their text on the fill. */
+  --stage-new: var(--info);
+  --stage-new-ink: #fff;
+  --stage-qualified: var(--secondary);
+  --stage-qualified-ink: var(--ink);
+  --stage-proposal: var(--tertiary);
+  --stage-proposal-ink: var(--ink);
+  --stage-negotiation: var(--midnight);
+  --stage-negotiation-ink: #fff;
+  --stage-won: var(--primary);
+  --stage-won-ink: var(--ink);
+  --stage-lost: var(--mist);
+  --stage-lost-ink: var(--ink);
+
+  /* Contact statuses warm up from Coral to Sea Green. */
+  --status-lead: var(--tertiary);
+  --status-qualified: var(--secondary);
+  --status-customer: var(--primary);
+
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-control: 10px;
+  --motion: 180ms;
+}
