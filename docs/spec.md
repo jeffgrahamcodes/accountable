@@ -568,7 +568,40 @@ Free to vary between the three:
 
 ## Chosen design
 
-To be recorded after the three mockups in `docs/mockups/` are compared: which one, and why.
+**Dashboard: mockup A** (`docs/mockups/a-dashboard.png`). **Pipeline: mockup C** (`docs/mockups/c-pipeline.png`).
+
+**Why:**
+
+- **A's dashboard:** the four figures sit across the top as separate tiles, and the revenue chart is the largest thing on the page.
+- **C's pipeline:** it looks less busy than the other two boards.
+
+**From A, the shell and the dashboard:**
+
+- A white sidebar with the product name in Instrument Sans and the tagline in the serif. The current section is filled with `--bg`, and its icon is in `--primary-text`.
+- The serif is used only for the tagline and the summary line.
+- The layout, top to bottom:
+  - The page title with Add deal, then the summary line under it.
+  - The four figures as separate white tiles.
+  - The revenue line, 8 of 12 columns wide, beside the follow-ups, 4 of 12. Both panels are 420px tall, and the follow-ups list scrolls inside its panel.
+  - The bar chart, the funnel and the open pipeline in a row of three.
+  - Recent activity across the full width, in two columns of five.
+- **Revenue line:** a light flat fill. The highest month is labelled with its amount. The current month is dashed and labelled "so far", because it's incomplete, and the panel says so.
+- **Funnel:** left-aligned bars in the stage colors. Above each bar are the stage, its count and its value, and each bar's share of the first sits at its end.
+- **Open pipeline:** a 28px bar split by stage, with each stage's share printed inside. Under it, a table of stage, deals, value and expected revenue, with an All open total. An Open the board link goes to the board.
+
+**From C, the board:**
+
+- The page header gives the totals as a sentence in the serif: "70 open deals worth $2,728,000, with $1,040,300 expected."
+- Six `--tint` lanes sit straight on the page background, with no surrounding panel.
+- **Column headers:** a stage dot, the stage name in the serif at 22px, the count and an add button. Under them are the column's total value and its expected revenue. Won and Lost show "Last 30 days" instead of expected revenue.
+- **Cards,** top to bottom:
+  - the organization, small and muted
+  - the deal name
+  - the value at 17px in JetBrains Mono
+  - the probability as a thin bar in the stage color, with the percentage beside it
+  - the close date, with the Late label when late, and the main contact's initials
+
+**Where they meet:** the app has one shell, so the board uses A's white sidebar. C's sidebar on the page background isn't used.
 
 ## Security
 

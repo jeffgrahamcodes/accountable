@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accountable mockup C: Pipeline</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="c.css">
+<script src="mockup.js"></script>
+</head>
+<body>
+<aside class="side" id="side"></aside>
+
+<main class="main board-page">
+  <header class="page-head">
+    <div>
+      <h1>Pipeline</h1>
+      <p class="board-sentence"><b>70</b> open deals worth <b>$2,728,000</b>, with <b>$1,040,300</b> expected.</p>
+    </div>
+    <button class="btn primary" id="add"></button>
+  </header>
+
+  <section class="board" id="board" aria-label="Deals by stage"></section>
+</main>
+
+<script>
+  const { money, STAGES, icon } = M;
+  M.sidebar('#side', 'pipeline', { dashboard: 'c-dashboard.html', pipeline: 'c-pipeline.html' });
+  document.getElementById('add').innerHTML = icon('plus') + 'Add deal';
+
+  const color = { new: 'info', qualified: 'secondary', proposal: 'tertiary', negotiation: 'midnight', won: 'primary', lost: 'mist' };
+  const cardHtml = (c, key) => `
+    <a class="card" href="#">
+      <div class="card-org">${c.org}</div>
+      <div class="card-name">${c.name}</div>
+      <div class="card-value">${money(c.value)}</div>
+      <div class="meter" title="Probability ${c.prob}%">
+        <div class="track"><i style="width:${c.prob}%;background:var(--${color[key]})"></i></div>
+        <span class="mono">${c.prob}%</span>
+      </div>
+      <div class="card-foot">
+        <span class="${c.late ? 'late-date' : ''}">${c.close}</span>
+        ${c.late ? '<span class="late">Late</span>' : ''}
+        ${c.who ? `<span class="avatar" title="Main contact">${c.who}</span>` : ''}
+      </div>
+    </a>`;
+
+  document.getElementById('board').innerHTML = M.board.map(col => `
+    <div class="col">
+      <div class="col-head">
+        <div class="col-title">
+          <i class="dot ${col.key}"></i><h2>${STAGES[col.key]}</h2><span class="count">${col.count}</span>
+          <button class="icon-btn" aria-label="Add deal at ${STAGES[col.key]}">${icon('plus')}</button>
+        </div>
+        <div class="col-figs">
+          <div class="v">${money(col.value)}</div>
+          <div class="e">${col.closed ? 'Last 30 days' : `<span class="mono">${money(col.expected)}</span> expected`}</div>
+        </div>
+      </div>
+      <div class="cards">${col.cards.map(c => cardHtml(c, col.key)).join('')}</div>
+    </div>`).join('');
+</script>
+</body>
+</html>

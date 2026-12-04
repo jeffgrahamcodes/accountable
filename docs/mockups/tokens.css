@@ -1,0 +1,154 @@
+/* Brand tokens shared by all three mockups (spec.md, Visual design).
+   The app bundles these fonts; the mockups load them from Google Fonts. */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #F0F4F5;
+  --panel: #FFFFFF;
+  --ink: #073B4C;
+  --ink-muted: #456C79;
+  --ink-faint: #6A8994;
+  --line: #E3EAEC;
+  --tint: #F5F8F9;
+
+  --primary: #06D6A0;
+  --secondary: #FFC145;
+  --tertiary: #F78C6B;
+  --info: #118AB2;
+  --alert: #EF476F;
+  --mist: #CDD8DB;
+  --midnight: #073B4C;
+
+  --primary-text: #037C5D;
+  --secondary-text: #8A6825;
+  --tertiary-text: #A15B46;
+  --info-text: #0F7799;
+  --alert-text: #C43A5B;
+
+  --sans: 'Instrument Sans', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --shadow: 0 1px 2px rgba(7, 59, 76, .04), 0 2px 12px rgba(7, 59, 76, .05);
+  --shadow-card: 0 1px 2px rgba(7, 59, 76, .06), 0 1px 6px rgba(7, 59, 76, .04);
+  --shadow-lift: 0 14px 32px rgba(7, 59, 76, .20), 0 2px 6px rgba(7, 59, 76, .10);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  min-width: 1280px;
+}
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--info-text); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+.icon {
+  width: 16px; height: 16px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.75;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 38px; padding: 0 16px; border: 0; border-radius: 10px;
+  font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.btn.primary { background: var(--primary); color: var(--ink); }
+.btn.secondary { background: var(--tint); color: var(--ink); }
+.icon-btn {
+  display: inline-grid; place-items: center;
+  width: 28px; height: 28px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--ink-muted); cursor: pointer;
+}
+.icon-btn:hover { background: var(--tint); color: var(--ink); }
+
+/* Stage chips and dots (decision 1) */
+.chip {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 10px;
+  border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.chip.new { background: var(--info); color: #fff; font-weight: 700; }
+.chip.qualified { background: var(--secondary); color: var(--ink); }
+.chip.proposal { background: var(--tertiary); color: var(--ink); }
+.chip.negotiation { background: var(--midnight); color: #fff; }
+.chip.won { background: var(--primary); color: var(--ink); }
+.chip.lost { background: var(--mist); color: var(--ink); }
+
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.dot.new { background: var(--info); }
+.dot.qualified { background: var(--secondary); }
+.dot.proposal { background: var(--tertiary); }
+.dot.negotiation { background: var(--midnight); }
+.dot.won { background: var(--primary); }
+.dot.lost { background: var(--mist); }
+
+.late {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 7px;
+  border-radius: 999px; background: var(--alert); color: #fff;
+  font-size: 11px; font-weight: 700; letter-spacing: .01em;
+}
+.late-date { color: var(--alert-text); }
+
+/* Checkbox (Radix, styled to the brand) */
+.check {
+  width: 16px; height: 16px; border-radius: 5px; flex: none;
+  border: 1.5px solid var(--ink-faint); background: var(--panel);
+  cursor: pointer; padding: 0;
+}
+.check:hover { border-color: var(--ink); }
+
+/* Avatars for main-contact initials */
+.avatar {
+  display: inline-grid; place-items: center; flex: none;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--bg); color: var(--ink);
+  font-size: 10.5px; font-weight: 600; letter-spacing: .02em;
+}
+
+/* Chart parts */
+.chart { position: relative; }
+.chart svg { display: block; overflow: visible; }
+.chart .axis { font-family: var(--sans); font-size: 12px; fill: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.chart .gl { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; }
+.chart .base { stroke: #C9D5D9; stroke-width: 1; shape-rendering: crispEdges; }
+.chart .line { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .line.partial { stroke-dasharray: 3 5; }
+.chart .area { fill: var(--primary); opacity: .12; }
+.chart .pt { fill: var(--primary); stroke: var(--panel); stroke-width: 2; }
+.chart .val { font-family: var(--mono); font-size: 12px; font-weight: 500; fill: var(--ink); }
+.chart .val-muted { font-family: var(--sans); font-size: 12px; fill: var(--ink-muted); }
+.chart .bar-won { fill: var(--primary); }
+.chart .bar-lost { fill: var(--mist); }
+.chart .hit { fill: transparent; }
+.chart .cross { stroke: var(--ink-faint); stroke-width: 1; opacity: 0; }
+.chart .focus-pt { opacity: 0; }
+
+.tip {
+  position: absolute; z-index: 10; pointer-events: none;
+  background: var(--panel); border-radius: 10px; padding: 8px 12px;
+  box-shadow: 0 6px 20px rgba(7, 59, 76, .16);
+  font-size: 12px; line-height: 1.5; white-space: nowrap;
+  opacity: 0; transition: opacity .15s;
+}
+.tip b { display: block; font-weight: 600; }
+.tip .mono { font-size: 13px; }
+
+.legend { display: flex; gap: 16px; font-size: 12px; color: var(--ink-muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Stage-change line: "Moved from X to Y" with both stage colors */
+.move .st { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

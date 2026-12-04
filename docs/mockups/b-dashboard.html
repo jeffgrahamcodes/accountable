@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accountable mockup B: Dashboard</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="b.css">
+<script src="mockup.js"></script>
+</head>
+<body>
+<aside class="side" id="side"></aside>
+
+<main class="main">
+  <header class="page-head">
+    <h1>Dashboard</h1>
+    <p class="summary" id="summary"></p>
+    <button class="btn primary" id="add"></button>
+  </header>
+
+  <section class="figures" id="figures" aria-label="Key figures"></section>
+
+  <div class="layout">
+    <section class="panel rev">
+      <div class="panel-head">
+        <h2>Revenue won, last 12 months</h2>
+      </div>
+      <div class="chart" id="rev"></div>
+    </section>
+
+    <section class="panel bars">
+      <div class="panel-head">
+        <h2>Deals won and lost, last 12 months</h2>
+      </div>
+      <div class="legend sub-head"><span><i class="dot won"></i>Won</span><span><i class="dot lost"></i>Lost</span></div>
+      <div class="chart" id="bars"></div>
+    </section>
+
+    <section class="panel funnel">
+      <div class="panel-head">
+        <h2>Value reaching each stage</h2>
+      </div>
+      <p class="note sub-head">Open deals and deals closed in the last 12 months</p>
+      <div class="fn" id="funnel"></div>
+    </section>
+
+    <section class="panel pipe">
+      <div class="panel-head">
+        <h2>Open pipeline by stage</h2>
+        <a class="link" href="b-pipeline.html" id="board-link"></a>
+      </div>
+      <a href="b-pipeline.html" aria-label="Open the board"><div class="seg" id="seg"></div></a>
+      <table class="pipe-table" id="pipe-table"></table>
+    </section>
+
+    <div class="side-col">
+      <section class="panel followups">
+        <div class="panel-head">
+          <h2>Follow-ups</h2>
+          <span class="note">8 overdue, 12 due</span>
+        </div>
+        <div class="scroll" id="fu"></div>
+      </section>
+      <section class="panel recent">
+        <div class="panel-head"><h2>Recent activity</h2></div>
+        <div class="scroll"><ul class="acts" id="acts"></ul></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+  const { money, pct, STAGES, icon } = M;
+  M.sidebar('#side', 'dashboard', { dashboard: 'b-dashboard.html', pipeline: 'b-pipeline.html' });
+  document.getElementById('add').innerHTML = icon('plus') + 'Add deal';
+  document.getElementById('board-link').innerHTML = 'Open the board' + icon('chevron');
+  document.getElementById('summary').textContent =
+    `${M.today.long}. ${M.today.overdue} follow-ups overdue, ${M.today.due} due this week.`;
+
+  document.getElementById('figures').innerHTML = M.figures.map(f => `
+    <div class="figure"><div class="label">${f.label}</div>
+      <div class="row"><span class="value">${f.value}</span><span class="sub">${f.sub}</span></div></div>`).join('');
+
+  const groups = [['overdue', 'Overdue'], ['today', 'Today'], ['next', 'Next 7 days']];
+  document.getElementById('fu').innerHTML = groups.map(([k, label]) => `
+    <div class="fu-group ${k}">
+      <h3>${label} <span class="n">${M.followUps[k].length}</span></h3>
+      <ul>${M.followUps[k].map(f => `
+        <li class="fu">
+          <button class="check" aria-label="Mark done"></button>
+          <div><span class="fu-text">${f.text}</span>${M.recLink(f, false)}</div>
+          <span class="fu-date">${f.date}</span>
+        </li>`).join('')}</ul>
+    </div>`).join('');
+
+  const color = { new: 'info', qualified: 'secondary', proposal: 'tertiary', negotiation: 'midnight', won: 'primary' };
+  const first = M.funnel[0].value;
+  document.getElementById('funnel').innerHTML = M.funnel.map(s => `
+    <div class="fn-row" title="${STAGES[s.key]}: ${money(s.value)}, ${s.count} deals">
+      <span class="name"><i class="dot ${s.key}"></i>${STAGES[s.key]} <span class="count">${s.count} deals</span></span>
+      <span class="mono">${money(s.value)}</span>
+      <span class="mono share">${pct(s.value, first)}</span>
+      <div class="fn-bar"><i style="width:${(s.value / first) * 100}%;background:var(--${color[s.key]})"></i></div>
+    </div>`).join('');
+
+  const tot = M.openTotal;
+  document.getElementById('seg').innerHTML = M.open.map(s =>
+    `<div class="${s.key}" style="flex:${s.value}" title="${STAGES[s.key]}: ${money(s.value)}, ${s.count} deals"></div>`).join('');
+  document.getElementById('pipe-table').innerHTML = `
+    <tr><th>Stage</th><th>Deals</th><th>Value</th><th>Expected</th></tr>
+    ${M.open.map(s => `<tr><td><span><i class="dot ${s.key}"></i>${STAGES[s.key]}</span></td><td>${s.count}</td><td>${money(s.value)}</td><td>${money(s.expected)}</td></tr>`).join('')}
+    <tr class="total"><td>All open</td><td>${tot.count}</td><td>${money(tot.value)}</td><td>${money(tot.expected)}</td></tr>`;
+
+  document.getElementById('acts').innerHTML = M.recent.map(a => `
+    <li class="act">
+      ${icon(a.kind)}
+      <div>
+        <div class="act-text">${a.kind === 'stage' ? M.stageMove(a.from, a.to) : a.text}</div>
+        <div class="act-meta"><span>${M.recLink(a)}</span><time class="act-time">${a.when}</time></div>
+      </div>
+    </li>`).join('');
+
+  document.fonts.ready.then(() => {
+    M.lineChart(document.getElementById('rev'), { dots: 'all', xEvery: 2 });
+    M.barChart(document.getElementById('bars'), { barW: 7, xEvery: 2 });
+  });
+</script>
+</body>
+</html>

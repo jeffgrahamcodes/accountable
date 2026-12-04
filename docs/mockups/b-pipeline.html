@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accountable mockup B: Pipeline</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="b.css">
+<script src="mockup.js"></script>
+</head>
+<body>
+<aside class="side" id="side"></aside>
+
+<main class="main">
+  <header class="board-head">
+    <h1>Pipeline</h1>
+    <div class="totals">
+      <div><span class="label">Open deals</span><span class="mono">70</span></div>
+      <div><span class="label">Open value</span><span class="mono">$2,728,000</span></div>
+      <div><span class="label">Expected revenue</span><span class="mono">$1,040,300</span></div>
+    </div>
+    <button class="btn primary" id="add"></button>
+  </header>
+
+  <section class="board" id="board" aria-label="Deals by stage"></section>
+</main>
+
+<script>
+  const { money, STAGES, icon } = M;
+  M.sidebar('#side', 'pipeline', { dashboard: 'b-dashboard.html', pipeline: 'b-pipeline.html' });
+  document.getElementById('add').innerHTML = icon('plus') + 'Add deal';
+
+  const cardHtml = (c, cls = '') => `
+    <a class="card ${cls}" href="#">
+      <div class="card-name">${c.name}</div>
+      <div class="card-org">${c.org}</div>
+      <div class="card-row">
+        <span class="v">${money(c.value)}</span><span>${c.prob}%</span>
+      </div>
+      <div class="card-row foot">
+        <span class="${c.late ? 'late-date' : ''}">${c.close}</span>
+        ${c.late ? '<span class="late">Late</span>' : ''}
+        ${c.who ? `<span class="avatar" title="Main contact">${c.who}</span>` : ''}
+      </div>
+    </a>`;
+
+  // Show a drag in progress: Granite Bay is lifted out of Proposal and held
+  // over Negotiation, with a gap where it will land. The totals change on drop.
+  const cols = structuredClone(M.board);
+  const dragged = cols.find(c => c.key === 'proposal').cards.splice(4, 1)[0];
+
+  document.getElementById('board').innerHTML = cols.map(col => `
+    <div class="col">
+      <div class="col-head">
+        <div class="col-title">
+          <i class="dot ${col.key}"></i><span>${STAGES[col.key]}</span><span class="count">${col.count}</span>
+          <button class="icon-btn" aria-label="Add deal at ${STAGES[col.key]}">${icon('plus')}</button>
+        </div>
+        <div class="col-figs">
+          <div><span class="k">Value</span><span class="mono">${money(col.value)}</span></div>
+          ${col.closed
+            ? '<div><span class="k">Showing</span><span style="font-size:12.5px">Last 30 days</span></div>'
+            : `<div><span class="k">Expected</span><span class="mono">${money(col.expected)}</span></div>`}
+        </div>
+      </div>
+      <div class="cards">${col.cards.map((c, i) =>
+        (col.key === 'negotiation' && i === 1 ? '<div class="drop-gap" id="gap"></div>' : '') + cardHtml(c)).join('')}</div>
+    </div>`).join('');
+
+  document.fonts.ready.then(() => {
+    const board = document.getElementById('board');
+    const gap = document.getElementById('gap').getBoundingClientRect();
+    const b = board.getBoundingClientRect();
+    board.insertAdjacentHTML('beforeend', cardHtml(dragged, 'dragging'));
+    const el = board.querySelector('.dragging');
+    el.style.setProperty('--w', gap.width + 'px');
+    document.getElementById('gap').style.height = el.offsetHeight + 'px';
+    el.style.left = (gap.left - b.left - 56) + 'px';
+    el.style.top = (gap.top - b.top + 34) + 'px';
+  });
+</script>
+</body>
+</html>
