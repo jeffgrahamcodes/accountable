@@ -55,6 +55,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // A leftover it.only would skip every other test, so it fails the run instead.
+    allowOnly: false,
     css: { modules: { classNameStrategy: 'non-scoped' } },
   },
 });
