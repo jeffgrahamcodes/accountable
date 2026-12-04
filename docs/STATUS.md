@@ -16,4 +16,8 @@ Three mockups of the dashboard and the pipeline are in `docs/mockups/`, each as 
 
 Chosen: mockup A's dashboard and mockup C's pipeline, with the board inside A's shell. See "Chosen design" in `docs/spec.md`.
 
-Next: write `docs/plan.md`.
+## Build: in progress
+
+`docs/plan.md` is written: the files that change, the order of work in nine phases, the risks and the tests that prove it works. Nothing is built yet.
+
+Next: question the plan until another engineer could build from it alone, then implement it in a fresh session.
