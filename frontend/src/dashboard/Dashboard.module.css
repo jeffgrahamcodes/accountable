@@ -67,6 +67,8 @@
 .pipeTable th:first-child, .pipeTable td:first-child { text-align: left; }
 .pipeTable td { padding: 8px 0; border-top: 1px solid var(--line); text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .pipeTable td:first-child { font-family: var(--sans); }
+/* The stage names here are plain text beside their dots, not the bold dotted label used elsewhere. */
+.pipeTable td:first-child > span { font-weight: 400; gap: 8px; }
 .pipeTable tr.total td { font-weight: 600; }
 
 /* Recent activity, in two columns of five */

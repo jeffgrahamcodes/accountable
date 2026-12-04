@@ -45,7 +45,8 @@ function RevenueTip({ active, payload }: TooltipContentProps<ValueType, NameType
   );
 }
 
-export const CHART_HEIGHT = 330;
+// The panel is 420px tall; the chart fills what its padding and title leave.
+export const CHART_HEIGHT = 336;
 
 export function RevenueLine({ months }: { months: Month[] }) {
   const reduced = useReducedMotion();
@@ -65,10 +66,20 @@ export function RevenueLine({ months }: { months: Month[] }) {
   return (
     <div className={styles.revenueChart} data-testid="revenue-chart">
       <ResponsiveContainer width="100%" height={CHART_HEIGHT} initialDimension={{ width: 720, height: CHART_HEIGHT }}>
-        <ComposedChart data={data} margin={{ top: 28, right: 18, bottom: 0, left: 4 }}>
+        <ComposedChart data={data} margin={{ top: 22, right: 12, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} stroke="#E3EAEC" />
-          <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: '#C9D5D9' }} interval={0} />
-          <YAxis tick={AXIS} tickFormatter={moneyShort} tickLine={false} axisLine={false} width={52} />
+          {/* The months sit 8px in from the ends of the grid lines, with their labels 22px below the base. */}
+          <XAxis
+            dataKey="label"
+            tick={AXIS}
+            tickLine={false}
+            axisLine={{ stroke: '#C9D5D9' }}
+            interval={0}
+            height={28}
+            tickMargin={8}
+            padding={{ left: 8, right: 8 }}
+          />
+          <YAxis tick={AXIS} tickFormatter={moneyShort} tickLine={false} axisLine={false} width={46} tickMargin={4} />
           <Tooltip content={RevenueTip} cursor={{ stroke: '#6A8994', strokeWidth: 1 }} isAnimationActive={false} />
           <Area
             dataKey="revenue"
@@ -85,6 +96,8 @@ export function RevenueLine({ months }: { months: Month[] }) {
             type="linear"
             stroke="#06D6A0"
             strokeWidth={2.5}
+            strokeLinecap="round"
+            strokeLinejoin="round"
             dot={false}
             activeDot={dot}
             isAnimationActive={!reduced}
@@ -95,6 +108,8 @@ export function RevenueLine({ months }: { months: Month[] }) {
             type="linear"
             stroke="#06D6A0"
             strokeWidth={2.5}
+            // Round caps lengthen each 3px dash, so the month reads as dashed, not dotted.
+            strokeLinecap="round"
             strokeDasharray="3 5"
             dot={false}
             activeDot={false}

@@ -1,6 +1,7 @@
 /* Mockup C's board, inside mockup A's shell. */
 
-.page { height: calc(100vh - 80px); min-height: 520px; display: flex; flex-direction: column; }
+/* The board runs to 28px above the window's bottom edge: the shell's 48px bottom padding, less 20. */
+.page { height: calc(100vh - 60px); min-height: 520px; margin-bottom: -20px; display: flex; flex-direction: column; }
 .page > header { align-items: flex-end; }
 .sentence { font-family: var(--serif); font-size: 24px; line-height: 1.2; margin-top: 8px; color: var(--ink-muted); }
 .sentence b { font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; }

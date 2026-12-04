@@ -14,7 +14,9 @@
 .meta { font-size: 12.5px; color: var(--ink-muted); margin-top: 2px; }
 .rec { color: var(--ink); font-weight: 500; }
 .rec:hover { color: var(--info-text); text-decoration: underline; }
-.move { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+/* Inline, so "from" and "to" are spaced like the words around them. */
+.move { display: inline; }
+.move > span { gap: 5px; }
 .side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .time { font-family: var(--mono); font-size: 12px; color: var(--ink-muted); white-space: nowrap; padding-top: 2px; }
 .actions { display: flex; gap: 2px; opacity: 0; transition: opacity var(--motion); }
