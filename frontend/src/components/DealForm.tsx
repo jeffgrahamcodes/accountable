@@ -87,8 +87,12 @@ export function DealForm({ deal, defaults, onClose, onSaved }: Props) {
   const pickOrganization = (next: number | null) => {
     form.setValue('organization_id', next, { shouldValidate: form.formState.isSubmitted });
     const contactId = form.getValues('contact_id');
-    const stays = (contacts.data ?? []).some((c) => c.id === contactId && c.organization_id === next);
-    if (!stays) form.setValue('contact_id', null);
+    if (contactId === null) return;
+    // The deal's own main contact stays with the deal's own organization, even if
+    // they've since moved organization (decision 3), as the backend keeps them.
+    const keptOnDeal = deal?.contact_id === contactId && deal.organization_id === next;
+    const worksThere = (contacts.data ?? []).some((c) => c.id === contactId && c.organization_id === next);
+    if (!keptOnDeal && !worksThere) form.setValue('contact_id', null);
   };
 
   // Picking a stage fills in its usual probability, and for Won or Lost today's date.

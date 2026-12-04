@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatTime, initials, longDate, money, moneyShort } from './format';
+import { formatDate, formatTime, initials, longDate, mailtoHref, money, moneyShort } from './format';
 
 const today = '2026-12-03';
 const at = (y: number, m: number, d: number, h: number, min: number) => new Date(y, m - 1, d, h, min).toISOString();
@@ -55,5 +55,16 @@ describe('initials', () => {
     expect(initials('Mary Ann Lee')).toBe('ML');
     expect(initials('Cher')).toBe('CH');
     expect(initials(null)).toBe('');
+  });
+});
+
+describe('mailto links', () => {
+  it('link to the address as it is', () => {
+    expect(mailtoHref('dana.ruiz@harborpoint.example')).toBe('mailto:dana.ruiz@harborpoint.example');
+  });
+
+  it("can't gain extra fields such as cc or subject", () => {
+    expect(mailtoHref('dana@x.example?cc=sam@y.example')).toBe('mailto:dana@x.example%3Fcc%3Dsam@y.example');
+    expect(mailtoHref('dana@x.example?subject=Hi&body=x')).not.toMatch(/[?&]/);
   });
 });

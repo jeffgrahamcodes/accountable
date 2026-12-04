@@ -2,9 +2,9 @@
 
    Every successful change marks every query stale (api/queryClient.ts), apart
    from the deleted record's own queries, which would only fail now. Marking a
-   follow-up done on the dashboard is instant: the screen changes at once and
-   is put back if the save fails. Moving a card works the same way, in
-   pipeline/useBoardMove.ts. */
+   follow-up done, on the dashboard or in a timeline, is instant: the screen
+   changes at once and is put back if the save fails. Moving a card works the
+   same way, in pipeline/useBoardMove.ts. */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -19,6 +19,7 @@ import type {
   Deal,
   DealDetail,
   DealInput,
+  FollowUp,
   Meta,
   Organization,
   OrganizationDetail,
@@ -145,20 +146,57 @@ export function useDeleteActivity() {
 
 const FOLLOW_UP_DONE = ['follow-up-done'];
 
-function withoutFollowUp(dashboard: Dashboard, id: number): Dashboard {
-  const overdue = dashboard.follow_ups.overdue.filter((f) => f.id !== id);
-  const today = dashboard.follow_ups.today.filter((f) => f.id !== id);
-  const next = dashboard.follow_ups.next.filter((f) => f.id !== id);
+type FollowUpGroups = Dashboard['follow_ups'];
+type FollowUpGroup = keyof FollowUpGroups;
+
+function withFollowUps(dashboard: Dashboard, follow_ups: FollowUpGroups): Dashboard {
   return {
     ...dashboard,
-    follow_ups: { overdue, today, next },
-    summary: { overdue: overdue.length, due: today.length + next.length },
+    follow_ups,
+    summary: { overdue: follow_ups.overdue.length, due: follow_ups.today.length + follow_ups.next.length },
   };
 }
 
+export function withoutFollowUp(dashboard: Dashboard, id: number): Dashboard {
+  const { overdue, today, next } = dashboard.follow_ups;
+  return withFollowUps(dashboard, {
+    overdue: overdue.filter((f) => f.id !== id),
+    today: today.filter((f) => f.id !== id),
+    next: next.filter((f) => f.id !== id),
+  });
+}
+
+/** Where a follow-up sat on the dashboard: its group, and the ones below it. */
+export interface FollowUpPlace {
+  item: FollowUp;
+  group: FollowUpGroup;
+  below: number[];
+}
+
+export function followUpPlace(dashboard: Dashboard, id: number): FollowUpPlace | null {
+  for (const group of ['overdue', 'today', 'next'] as const) {
+    const list = dashboard.follow_ups[group];
+    const index = list.findIndex((f) => f.id === id);
+    if (index >= 0) return { item: list[index], group, below: list.slice(index + 1).map((f) => f.id) };
+  }
+  return null;
+}
+
+/** Put one follow-up back where it was, leaving every other change on screen. */
+export function withFollowUpBack(dashboard: Dashboard, place: FollowUpPlace): Dashboard {
+  const list = dashboard.follow_ups[place.group];
+  if (list.some((f) => f.id === place.item.id)) return dashboard;
+  const at = list.findIndex((f) => place.below.includes(f.id));
+  const next = [...list];
+  next.splice(at < 0 ? list.length : at, 0, place.item);
+  return withFollowUps(dashboard, { ...dashboard.follow_ups, [place.group]: next });
+}
+
 /* Marking a follow-up done on the dashboard takes it off the list at once, and
-   puts it back if the save fails. Changes of this kind are sent one at a time,
-   and the data is refetched only when none is still waiting. */
+   puts it back if the save fails. Only that one goes back: others marked done
+   after it, which may still be waiting to be sent, stay off the list. Changes of
+   this kind are sent one at a time, and the data is refetched only when none is
+   still waiting. */
 export function useMarkFollowUpDone() {
   const client = useQueryClient();
   return useMutation({
@@ -169,15 +207,33 @@ export function useMarkFollowUpDone() {
     onMutate: async (id: number) => {
       await client.cancelQueries({ queryKey: keys.dashboard });
       const previous = client.getQueryData<Dashboard>(keys.dashboard);
+      const place = previous ? followUpPlace(previous, id) : null;
       client.setQueryData<Dashboard>(keys.dashboard, (d) => (d ? withoutFollowUp(d, id) : d));
-      return { previous };
+      return { place };
     },
     onError: (error, _id, context) => {
-      if (context?.previous) client.setQueryData(keys.dashboard, context.previous);
+      const place = context?.place;
+      if (place) client.setQueryData<Dashboard>(keys.dashboard, (d) => (d ? withFollowUpBack(d, place) : d));
       toast.error(`Couldn't mark it done. ${errorMessage(error)}`);
     },
     onSettled: () => {
       if (client.isMutating({ mutationKey: FOLLOW_UP_DONE }) === 1) void client.invalidateQueries();
     },
+  });
+}
+
+/* Ticking or unticking a follow-up in a timeline shows at once, and goes back
+   if the save fails: the checkbox shows the change being saved (the mutation's
+   variables) until the timeline has been refetched with it. Changes to one
+   follow-up are sent one at a time, in order. */
+export function useToggleFollowUp(id: number) {
+  const client = useQueryClient();
+  return useMutation({
+    scope: { id: `follow-up-${id}` },
+    // Refetched here, and waited for, rather than by the QueryClient's catch-all.
+    meta: { instant: true },
+    mutationFn: (done: boolean) => api.patch<Activity>(`/activities/${id}`, { done }),
+    onSuccess: () => client.invalidateQueries(),
+    onError: (error) => toast.error(`Couldn't save that. ${errorMessage(error)}`),
   });
 }

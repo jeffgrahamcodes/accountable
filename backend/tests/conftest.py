@@ -10,6 +10,9 @@ from accountable import db
 
 TODAY = date(2026, 12, 3)
 NOW_LOCAL = "2026-12-03T15:00:00"
+# The backend refuses hosts other than this computer's, so the TestClient
+# can't use its default "testserver".
+BASE_URL = "http://127.0.0.1"
 
 
 @pytest.fixture(autouse=True)
@@ -26,7 +29,7 @@ def fresh_db(tmp_path, monkeypatch):
 def client(fresh_db):
     from accountable.main import app
 
-    with TestClient(app) as c:
+    with TestClient(app, base_url=BASE_URL) as c:
         yield c
 
 

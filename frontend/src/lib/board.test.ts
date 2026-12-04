@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Columns, Deal, StageKey } from '../api/types';
-import { boardTotals, columnTotals, moveCard, placeOf, type StageRules } from './board';
+import { boardTotals, cardPlace, columnTotals, moveCard, placeOf, putBack, type StageRules } from './board';
 
 const rules: StageRules = {
   today: '2026-12-03',
@@ -111,5 +111,41 @@ describe('totals', () => {
     expect(boardTotals(won)).toEqual({ count: 4, value: 61_001, expected: 3_000 + 501 + 24_000 });
     const promoted = moveCard(before, idOf(before, 'N2'), 'negotiation', null, rules);
     expect(boardTotals(promoted)).toEqual({ count: 5, value: 101_001, expected: 1_000 + 20_501 + 24_000 + 15_000 });
+  });
+});
+
+describe('undoing one move', () => {
+  it('puts the card back as it was, in its old place', () => {
+    const before = board();
+    const from = cardPlace(before, idOf(before, 'P1'))!;
+    const moved = moveCard(before, idOf(before, 'P1'), 'won', null, rules);
+    const undone = putBack(moved, from);
+    expect(names(undone, 'proposal')).toEqual(['P1', 'P2']);
+    expect(names(undone, 'won')).toEqual(['W1']);
+    expect(undone.proposal[0]).toEqual(before.proposal[0]);
+  });
+
+  it('keeps the moves made after it', () => {
+    const before = board();
+    const fromN1 = cardPlace(before, idOf(before, 'N1'))!;
+    const first = moveCard(before, idOf(before, 'N1'), 'qualified', null, rules);
+    const second = moveCard(first, idOf(first, 'P2'), 'negotiation', idOf(first, 'G1'), rules);
+    // The first move fails while the second is still waiting.
+    const undone = putBack(second, fromN1);
+    expect(names(undone, 'new')).toEqual(['N1', 'N2']);
+    expect(names(undone, 'qualified')).toEqual([]);
+    expect(names(undone, 'negotiation')).toEqual(['P2', 'G1']);
+    expect(names(undone, 'proposal')).toEqual(['P1']);
+  });
+
+  it('goes back to its old position when the card below it has moved away', () => {
+    const before = board();
+    const fromN1 = cardPlace(before, idOf(before, 'N1'))!;
+    const first = moveCard(before, idOf(before, 'N1'), 'won', null, rules);
+    const second = moveCard(first, idOf(first, 'N2'), 'qualified', null, rules);
+    const undone = putBack(second, fromN1);
+    expect(names(undone, 'new')).toEqual(['N1']);
+    expect(names(undone, 'qualified')).toEqual(['N2']);
+    expect(names(undone, 'won')).toEqual(['W1']);
   });
 });

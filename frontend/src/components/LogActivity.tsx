@@ -1,8 +1,14 @@
 /* The Log activity box above a contact's or deal's timeline: a type, a
-   description, a date and time that defaults to now, and an optional follow-up. */
+   description, a date and time that defaults to now, and an optional follow-up.
+
+   "Now" means the moment it's logged, not the moment the page opened. Until the
+   person changes the date and time, the field keeps up with the clock, and the
+   activity is saved at the exact moment Log activity is pressed, to the second,
+   so it sorts above a stage change made a few seconds before. */
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { useLogActivity } from '../api/hooks';
@@ -11,6 +17,9 @@ import { ACTIVITY_FIELDS, activityInput, activitySchema, type ActivityValues, Ty
 import { showSaveError } from './formErrors';
 import styles from './LogActivity.module.css';
 import { Field } from './RecordDialog';
+
+const WHEN_ID = 'log-when';
+const CLOCK_TICK_MS = 15_000;
 
 export function LogActivity({ on }: { on: { contact_id: number } | { deal_id: number } }) {
   const log = useLogActivity();
@@ -22,11 +31,25 @@ export function LogActivity({ on }: { on: { contact_id: number } | { deal_id: nu
   });
   const form = useForm<ActivityValues>({ resolver: zodResolver(activitySchema), defaultValues: fresh() });
   const { errors } = form.formState;
+  // Set once the person changes the date and time themselves.
+  const timeChosen = useRef(false);
+
+  useEffect(() => {
+    const tick = setInterval(() => {
+      // Leave the field alone while it has focus, so a half-typed time isn't overwritten.
+      if (timeChosen.current || document.activeElement?.id === WHEN_ID) return;
+      form.setValue('occurred_at', toLocalInput(new Date()));
+    }, CLOCK_TICK_MS);
+    return () => clearInterval(tick);
+  }, [form]);
 
   const submit = form.handleSubmit(async (values) => {
+    const input = activityInput(values);
+    if (!timeChosen.current) input.occurred_at = new Date().toISOString();
     try {
-      await log.mutateAsync({ ...activityInput(values), ...on });
+      await log.mutateAsync({ ...input, ...on });
       toast.success('Activity logged');
+      timeChosen.current = false;
       form.reset(fresh(values.type));
     } catch (error) {
       showSaveError(error, form.setError, ACTIVITY_FIELDS);
@@ -55,8 +78,17 @@ export function LogActivity({ on }: { on: { contact_id: number } | { deal_id: nu
         />
       </Field>
       <div className={styles.row}>
-        <Field id="log-when" label="Date and time" required error={errors.occurred_at?.message}>
-          <input id="log-when" className="input mono" type="datetime-local" {...form.register('occurred_at')} />
+        <Field id={WHEN_ID} label="Date and time" required error={errors.occurred_at?.message}>
+          <input
+            id={WHEN_ID}
+            className="input mono"
+            type="datetime-local"
+            {...form.register('occurred_at', {
+              onChange: () => {
+                timeChosen.current = true;
+              },
+            })}
+          />
         </Field>
         <Field id="log-follow-up" label="Follow-up date" error={errors.follow_up_date?.message}>
           <input id="log-follow-up" className="input mono" type="date" {...form.register('follow_up_date')} />

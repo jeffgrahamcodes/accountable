@@ -38,7 +38,7 @@ const filters: FilterOption<Person>[] = [
 
 const byName = (a: Person, b: Person) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
-function Table({ onOpen = vi.fn() }: { onOpen?: (p: Person) => void }) {
+function Table({ onOpen = vi.fn(), searchAll = false }: { onOpen?: (p: Person) => void; searchAll?: boolean }) {
   const [filter, setFilter] = useState('all');
   return (
     <div style={{ height: 600, display: 'flex' }}>
@@ -54,6 +54,7 @@ function Table({ onOpen = vi.fn() }: { onOpen?: (p: Person) => void }) {
         onEdit={vi.fn()}
         onDelete={vi.fn()}
         filter={{ label: 'Filter by status', options: filters, value: filter, onChange: setFilter }}
+        searchAll={searchAll ? { label: 'Search all contacts', onClick: () => setFilter('all') } : undefined}
       />
     </div>
   );
@@ -126,6 +127,23 @@ describe('DataTable', () => {
     await user.type(screen.getByRole('searchbox', { name: 'Search contacts' }), 'zebra');
     expect(screen.getByText('No contacts match "zebra".')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '0 contacts' })).toBeInTheDocument();
+  });
+
+  it('offers to search all only when a record outside the filter matches', async () => {
+    const user = userEvent.setup();
+    render(<Table searchAll />);
+    const group = screen.getByRole('group', { name: 'Filter by status' });
+    await user.click(within(group).getByRole('button', { name: /Qualified/ }));
+    const search = screen.getByRole('searchbox', { name: 'Search contacts' });
+    await user.type(search, 'harbor');
+    await user.click(screen.getByRole('button', { name: 'Search all contacts' }));
+    expect(names()).toEqual(['alan Pierce', 'Dana Ruiz']);
+
+    await user.click(within(group).getByRole('button', { name: /Qualified/ }));
+    await user.clear(search);
+    await user.type(search, 'zebra');
+    expect(screen.getByText('No qualified contacts match "zebra".')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Search all contacts' })).not.toBeInTheDocument();
   });
 
   it('gives each filter its count, following the search', async () => {

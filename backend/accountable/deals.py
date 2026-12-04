@@ -214,11 +214,14 @@ def update_deal(conn: Connection, deal_id: int, patch: DealPatch) -> dict:
 
     to_stage = sent.get("stage", deal.stage)
     if to_stage != deal.stage:
-        # The form's close date counts only if the person changed it from the saved one.
-        close_date = sent.get("close_date")
-        if close_date == deal.close_date:
-            close_date = None
-        values.update(change_stage(conn, deal, to_stage, probability=sent.get("probability"), close_date=close_date))
+        # A close date sent with the new stage is used as it is: the form fills in
+        # today when Won or Lost is picked, and the person may change it, even back
+        # to the saved date. Without one, Won and Lost take today.
+        values.update(
+            change_stage(
+                conn, deal, to_stage, probability=sent.get("probability"), close_date=sent.get("close_date")
+            )
+        )
     else:
         if "probability" in sent and sent["probability"] is not None and deal.stage in OPEN:
             values["probability"] = sent["probability"]

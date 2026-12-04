@@ -58,9 +58,7 @@ def test_the_forms_stage_change_uses_its_probability_for_an_open_stage(client, m
 def test_the_forms_stage_change_ignores_its_probability_for_won_or_lost(client, make):
     org = make.org()
     deal = make.deal(org["id"], close_date="2027-01-15")
-    won = client.patch(
-        f"/api/deals/{deal['id']}", json={"stage": "won", "probability": 40, "close_date": "2027-01-15"}
-    ).json()
+    won = client.patch(f"/api/deals/{deal['id']}", json={"stage": "won", "probability": 40}).json()
     assert (won["probability"], won["close_date"]) == (100, "2026-12-03")
     other = make.deal(org["id"], "Other")
     lost = client.patch(f"/api/deals/{other['id']}", json={"stage": "lost", "probability": 40}).json()
@@ -74,6 +72,14 @@ def test_the_form_can_record_a_win_with_an_earlier_close_date(client, make):
     deal = make.deal(org["id"], close_date="2027-01-15")
     won = client.patch(f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": "2026-11-27"}).json()
     assert won["close_date"] == "2026-11-27"
+
+
+def test_the_form_can_record_a_win_on_the_saved_close_date(client, make):
+    # A deal that really closed on its expected date, recorded a few days later.
+    org = make.org()
+    deal = make.deal(org["id"], close_date="2026-11-28")
+    won = client.patch(f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": "2026-11-28"}).json()
+    assert (won["stage"], won["close_date"]) == ("won", "2026-11-28")
 
 
 def test_a_move_adds_one_entry_at_now_and_moving_within_a_column_adds_none(client, make):

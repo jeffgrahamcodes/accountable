@@ -1,11 +1,12 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ActivityEntry } from '../api/types';
+import type { ActivityEntry, Deal } from '../api/types';
 import { contact, organization, renderWithData, stubFetch } from '../test/render';
 import { ActivityForm } from './ActivityForm';
 import { ContactForm } from './ContactForm';
 import { DealForm } from './DealForm';
+import { LogActivity } from './LogActivity';
 import { OrganizationForm } from './OrganizationForm';
 
 const ORGS = [
@@ -229,5 +230,74 @@ describe('a duplicate organization name', () => {
     await save();
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(calls[0]).toMatchObject({ method: 'PATCH', path: '/organizations/1' });
+  });
+});
+
+describe('a main contact who has since moved organization', () => {
+  const deal: Deal = {
+    id: 5,
+    name: 'Harbor Point: annual subscription',
+    organization_id: 1,
+    organization_name: 'Harbor Point Logistics',
+    contact_id: 13,
+    contact_name: 'Lena Martins',
+    stage: 'proposal',
+    value: 48_500,
+    probability: 50,
+    close_date: '2026-12-18',
+    position: 0,
+    expected_revenue: 24_250,
+    late: false,
+  };
+
+  it("stays when the deal's own organization is picked again", async () => {
+    const calls = stubFetch();
+    const user = userEvent.setup();
+    renderWithData(<DealForm deal={deal} onClose={vi.fn()} />, LISTS);
+    await user.click(screen.getByRole('combobox', { name: /Organization/ }));
+    await user.click(await screen.findByRole('option', { name: /Harbor Point Logistics/ }));
+    expect(screen.getByRole('combobox', { name: /Main contact/ })).toHaveTextContent('Lena Martins');
+    await save();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toMatchObject({ organization_id: 1, contact_id: 13 });
+  });
+
+  it('is cleared when the deal moves to another organization', async () => {
+    stubFetch();
+    const user = userEvent.setup();
+    renderWithData(<DealForm deal={deal} onClose={vi.fn()} />, LISTS);
+    await user.click(screen.getByRole('combobox', { name: /Organization/ }));
+    await user.click(await screen.findByRole('option', { name: /Fernwood Dental/ }));
+    expect(screen.getByRole('combobox', { name: /Main contact/ })).toHaveTextContent('No main contact');
+  });
+});
+
+describe('Log activity', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('logs at the moment Log activity is pressed, not when the page opened', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 3, 9, 0, 0));
+    const calls = stubFetch();
+    renderWithData(<LogActivity on={{ contact_id: 10 }} />);
+    vi.setSystemTime(new Date(2026, 11, 3, 9, 40, 12));
+    await userEvent.type(screen.getByLabelText(/Description/), 'Discovery call');
+    await userEvent.click(screen.getByRole('button', { name: 'Log activity' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toMatchObject({
+      contact_id: 10,
+      description: 'Discovery call',
+      occurred_at: new Date(2026, 11, 3, 9, 40, 12).toISOString(),
+    });
+  });
+
+  it('keeps a date and time the person chose', async () => {
+    const calls = stubFetch();
+    renderWithData(<LogActivity on={{ deal_id: 3 }} />);
+    fireEvent.change(screen.getByLabelText(/Date and time/), { target: { value: '2026-12-02T16:15' } });
+    await userEvent.type(screen.getByLabelText(/Description/), 'Pricing call');
+    await userEvent.click(screen.getByRole('button', { name: 'Log activity' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toMatchObject({ deal_id: 3, occurred_at: new Date(2026, 11, 2, 16, 15).toISOString() });
   });
 });

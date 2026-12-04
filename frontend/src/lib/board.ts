@@ -32,6 +32,26 @@ export function withStage(deal: Deal, stage: StageKey, rules: StageRules): Deal 
   };
 }
 
+/** Take a card out of wherever it is and put it in a stage's column: just above
+    the card beforeId, at the bottom when beforeId is null, or at `fallback` (the
+    bottom by default) when the card beforeId isn't in the column. */
+function placeCard(
+  columns: Columns,
+  card: Deal,
+  stage: StageKey,
+  beforeId: number | null,
+  fallback?: number,
+): Columns {
+  const from = stageOf(columns, card.id);
+  const next: Columns = from ? { ...columns, [from]: columns[from].filter((d) => d.id !== card.id) } : { ...columns };
+  const target = [...next[stage]];
+  const index = beforeId === null ? target.length : target.findIndex((d) => d.id === beforeId);
+  const at = index >= 0 ? index : Math.min(fallback ?? target.length, target.length);
+  target.splice(at, 0, card);
+  next[stage] = target;
+  return next;
+}
+
 /** Move a card to a stage, just above the card beforeId, or to the bottom when it's null. */
 export function moveCard(
   columns: Columns,
@@ -43,12 +63,29 @@ export function moveCard(
   const from = stageOf(columns, dealId);
   if (!from) return columns;
   const card = columns[from].find((d) => d.id === dealId)!;
-  const next: Columns = { ...columns, [from]: columns[from].filter((d) => d.id !== dealId) };
-  const target = [...next[stage]];
-  const index = beforeId === null ? -1 : target.findIndex((d) => d.id === beforeId);
-  target.splice(index < 0 ? target.length : index, 0, withStage(card, stage, rules));
-  next[stage] = target;
-  return next;
+  return placeCard(columns, withStage(card, stage, rules), stage, beforeId);
+}
+
+/** Where a card was before a move, so the move can be undone on its own. */
+export interface CardPlace {
+  card: Deal;
+  stage: StageKey;
+  beforeId: number | null;
+  index: number;
+}
+
+export function cardPlace(columns: Columns, dealId: number): CardPlace | null {
+  const stage = stageOf(columns, dealId);
+  if (!stage) return null;
+  const index = columns[stage].findIndex((d) => d.id === dealId);
+  return { card: columns[stage][index], stage, beforeId: columns[stage][index + 1]?.id ?? null, index };
+}
+
+/** Undo one move: the card goes back to its old place, as it was, and every other
+    card stays where it is now. If the card it sat above has since moved away, it
+    goes back to its old position in the column. */
+export function putBack(columns: Columns, place: CardPlace): Columns {
+  return placeCard(columns, place.card, place.stage, place.beforeId, place.index);
 }
 
 /** Where a card sits: its stage and the card below it (null at the bottom). */

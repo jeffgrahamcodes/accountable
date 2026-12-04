@@ -141,7 +141,8 @@ export function DataTable<T>({
       empty = (
         <EmptyState>
           No {what} match "{query.trim()}".
-          {searchAll && chosen && filter && chosen.key !== 'all' ? (
+          {/* Offered only when some record outside the chosen filter matches. */}
+          {searchAll && chosen && filter && chosen.key !== 'all' && searched.length > 0 ? (
             <div className={styles.emptyAction}>
               <button type="button" className="btn btn-secondary" onClick={searchAll.onClick}>
                 {searchAll.label}

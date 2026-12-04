@@ -72,6 +72,13 @@ export function browserToday(): string {
   return localDay(new Date());
 }
 
+/** A mailto link to exactly this address. Characters that mean something in a
+    mailto link, such as "?", which starts extra fields like cc or subject, are
+    percent-encoded so they stay part of the address. The @ is kept as it is. */
+export function mailtoHref(email: string): string {
+  return `mailto:${email.split('@').map(encodeURIComponent).join('@')}`;
+}
+
 /** A value for <input type="datetime-local">, in local time. */
 export function toLocalInput(moment: Date | string): string {
   const date = typeof moment === 'string' ? new Date(moment) : moment;

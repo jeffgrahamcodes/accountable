@@ -8,6 +8,7 @@ import { type DataColumn, DataTable, type FilterOption } from '../components/Dat
 import { DeleteDialog } from '../components/DeleteDialog';
 import { PageHeader } from '../components/PageHeader';
 import { StatusChip } from '../components/StatusChip';
+import { mailtoHref } from '../lib/format';
 import { STATUS_LABELS } from '../lib/meta';
 import { rowText } from '../lib/rowText';
 import { OrganizationLink } from './Organizations';
@@ -15,7 +16,7 @@ import styles from './Page.module.css';
 
 export function EmailLink({ email }: { email: string }) {
   return (
-    <a className={styles.cellLink} href={`mailto:${email}`}>
+    <a className={styles.cellLink} href={mailtoHref(email)}>
       {email}
     </a>
   );
@@ -113,11 +114,7 @@ export function Contacts() {
         filter={{ label: 'Filter by status', options: filters, value: filter, onChange: setFilter }}
       />
       {editing ? (
-        <ContactForm
-          contact={editing === 'new' ? undefined : editing}
-          defaults={editing === 'new' && filter !== 'all' ? { status: filter as Contact['status'] } : undefined}
-          onClose={() => setEditing(null)}
-        />
+        <ContactForm contact={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />
       ) : null}
       {deleting ? (
         <DeleteDialog target={{ kind: 'contact', id: deleting.id, name: deleting.name }} onClose={() => setDeleting(null)} />

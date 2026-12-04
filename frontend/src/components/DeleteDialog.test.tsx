@@ -117,6 +117,24 @@ describe('DeleteDialog', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
   });
 
+  it('keeps focus on its button when the counts arrive and the delete is blocked', async () => {
+    let answer = () => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = () =>
+              resolve(new Response(JSON.stringify(orgDetail(4, 3)), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+          }),
+      ),
+    );
+    renderWithData(<DeleteDialog target={{ kind: 'organization', id: 1, name: 'Harbor Point Logistics' }} onClose={vi.fn()} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
+    answer();
+    expect(await screen.findByRole('button', { name: 'Close' })).toHaveFocus();
+  });
+
   it('deletes when Delete is pressed', async () => {
     const calls = stubFetch(() => ({}));
     const onClose = vi.fn();

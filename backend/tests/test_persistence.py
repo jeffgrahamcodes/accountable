@@ -7,6 +7,7 @@ from sqlalchemy import select
 from accountable import db
 from accountable.main import app
 from accountable.schema import organizations
+from conftest import BASE_URL
 
 
 def test_data_written_through_one_engine_is_there_through_a_new_one(client, make, fresh_db):
@@ -17,7 +18,7 @@ def test_data_written_through_one_engine_is_there_through_a_new_one(client, make
     make.activity(deal_id=deal["id"], follow_up_date="2026-12-08")
 
     db.dispose_all()  # as after a restart
-    with TestClient(app) as fresh:
+    with TestClient(app, base_url=BASE_URL) as fresh:
         assert fresh.get(f"/api/organizations/{org['id']}").json()["industry"] == "Logistics"
         moved = fresh.get(f"/api/deals/{deal['id']}").json()
         assert (moved["stage"], moved["contact_id"], moved["activity_count"]) == ("proposal", contact["id"], 1)
@@ -28,7 +29,7 @@ def test_a_missing_database_file_is_created_and_seeded_on_startup(tmp_path, monk
     path = tmp_path / "nested" / "new.db"
     monkeypatch.setenv("ACCOUNTABLE_DB", str(path))
     assert not path.exists()
-    with TestClient(app) as fresh:
+    with TestClient(app, base_url=BASE_URL) as fresh:
         assert path.exists()
         assert len(fresh.get("/api/organizations").json()) == 60
         assert len(fresh.get("/api/deals").json()) == 200
@@ -37,7 +38,7 @@ def test_a_missing_database_file_is_created_and_seeded_on_startup(tmp_path, monk
 def test_an_existing_file_is_left_as_it_is(client, make, fresh_db):
     make.org("Only this one")
     db.dispose_all()
-    with TestClient(app) as fresh:
+    with TestClient(app, base_url=BASE_URL) as fresh:
         assert [o["name"] for o in fresh.get("/api/organizations").json()] == ["Only this one"]
     with db.engine_for(fresh_db).connect() as conn:
         assert list(conn.scalars(select(organizations.c.name))) == ["Only this one"]

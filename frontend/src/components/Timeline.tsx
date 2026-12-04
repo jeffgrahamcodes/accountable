@@ -2,13 +2,12 @@
    link to the record they're on: "on Harbor Point: annual subscription" or
    "with Dana Ruiz". Activities can be edited, deleted and marked done. */
 
+import { addDays, format, parseISO } from 'date-fns';
 import { ArrowRight, Check, Pencil, Trash2 } from 'lucide-react';
 import { Checkbox } from 'radix-ui';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { toast } from 'sonner';
-import { errorMessage } from '../api/client';
-import { useUpdateActivity } from '../api/hooks';
+import { useToggleFollowUp } from '../api/hooks';
 import type { ActivityEntry, RecordRef, StageKey, TimelineEntry } from '../api/types';
 import { formatDate } from '../lib/format';
 import { useStages, useToday } from '../lib/meta';
@@ -62,24 +61,31 @@ export function entryKindLabel(entry: TimelineEntry): string {
 }
 
 const STATE_LABELS = { overdue: 'Overdue', due: 'Due', later: '', done: 'Done' } as const;
+const DUE_DAYS = 7;
+
+/** A follow-up's state once it's unticked, before the server says so. The same
+    rule as backend/accountable/activities.py: overdue before today, due from
+    today to today plus 7, later after that. */
+function openState(day: string, today: string): 'overdue' | 'due' | 'later' {
+  if (day < today) return 'overdue';
+  return day <= format(addDays(parseISO(today), DUE_DAYS), 'yyyy-MM-dd') ? 'due' : 'later';
+}
 
 function FollowUpLine({ entry }: { entry: ActivityEntry }) {
   const today = useToday();
-  const update = useUpdateActivity();
+  const toggle = useToggleFollowUp(entry.id);
   if (!entry.follow_up_date) return null;
-  const state = entry.follow_up_state ?? 'later';
-  const toggle = (checked: boolean) =>
-    update.mutate(
-      { id: entry.id, patch: { done: checked } },
-      { onError: (error) => toast.error(`Couldn't save that. ${errorMessage(error)}`) },
-    );
+  // A change being saved shows at once; if the save fails, the saved state shows again.
+  const done = toggle.isPending && toggle.variables !== undefined ? toggle.variables : entry.done;
+  let state = entry.follow_up_state ?? 'later';
+  if (done !== entry.done) state = done ? 'done' : openState(entry.follow_up_date, today);
   return (
     <div className={`${styles.followUp} ${styles[state]}`}>
       <Checkbox.Root
         className="check"
-        checked={entry.done}
-        onCheckedChange={(checked) => toggle(checked === true)}
-        aria-label={entry.done ? `Mark not done: ${entry.description}` : `Mark done: ${entry.description}`}
+        checked={done}
+        onCheckedChange={(checked) => toggle.mutate(checked === true)}
+        aria-label={done ? `Mark not done: ${entry.description}` : `Mark done: ${entry.description}`}
       >
         <Checkbox.Indicator>
           <Check aria-hidden="true" />

@@ -64,6 +64,26 @@ These differ from, or add to, what `docs/plan.md` says:
 - **No React StrictMode.** People only run the dev server, where StrictMode renders everything twice. At full volume that doubled the time for the board's totals to change after a drop.
 - **The lifted card isn't tilted,** and cards next to a dropped one don't animate their move. The tilt confused dnd-kit's keyboard moves between columns, and the neighbour animation briefly drew a card above its column.
 
+## Review: in progress
+
+The `mvp` branch was reviewed against `main` with `docs/REVIEW.md` (bugs, security, and a match with `docs/spec.md` and `docs/plan.md`). `npm test` passed before the review. Findings:
+
+Important:
+
+1. **The deal form drops a close date equal to the saved one** (`backend/accountable/deals.py`). Picking Won fills in today; setting the date back to the deal's saved close date (a deal that really closed on its expected date) saved today instead.
+2. **Log activity's time is the moment the page opened** (`frontend/src/components/LogActivity.tsx`). An activity logged 40 minutes later saved the old time, and across midnight it was dated the day before. The time was also cut to the minute, so an activity logged seconds after a drag could sort below the stage change.
+3. **The backend accepts any Host header** (`backend/accountable/main.py`). A web page using DNS rebinding could reach `127.0.0.1:8000` and read or change every record, contacts' emails and phones included.
+
+Not blocking:
+
+4. **Re-picking the deal's own organization clears a main contact who has since moved organization** (`frontend/src/components/DealForm.tsx`), against decision 3.
+5. **A failed queued change briefly undoes the later ones** (`frontend/src/pipeline/useBoardMove.ts`, `frontend/src/api/hooks.ts`). Each failure restored its own snapshot, wiping the instant changes of moves or follow-ups still waiting.
+6. **A timeline's done checkbox isn't instant** (`frontend/src/components/Timeline.tsx`). It waited for the save and refetch, against the spec's instant updates.
+7. **The delete dialog loses focus for an organization with deals** (`frontend/src/components/DeleteDialog.tsx`). Cancel was swapped for a new Close button once the counts loaded.
+8. **Add contact took its status from the table's filter** (`frontend/src/pages/Contacts.tsx`). The spec says Lead.
+9. **"Search all deals" was offered when no deal matches at all** (`frontend/src/components/DataTable.tsx`).
+10. **An email with `?` added fields to its mailto link** (`frontend/src/pages/Contacts.tsx`), such as `dana@x.example?cc=...`.
+
 ### Left for the person checking it
 
 Success criterion 8 needs a person: start the app with `npm run dev`, use every section and every action in Chrome the way a salesperson would, check each screen by eye against `docs/mockups/a-dashboard.png` and `docs/mockups/c-pipeline.png`, and keep the browser's console open to confirm it stays clean.
