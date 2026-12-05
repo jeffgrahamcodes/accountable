@@ -51,3 +51,10 @@ It runs three suites in turn, carrying on after a failure, then prints a PASS or
 The end-to-end tests start their own servers on ports 8100 and 5180 with their own database (`tmp/e2e.db`), so nothing else needs to be running and your data is never touched. They fail on any browser console error or warning. A leftover `.only` fails the run rather than skipping the other tests.
 
 `docs/spec.md`'s test tables say what each test file proves, and the plan's Proof says what the change's tests will prove. When you add or change a test, make its row in `spec.md` say what it actually proves, and check that the tests prove everything Proof promised.
+
+## Subagents
+
+Two project subagents are in `.claude/agents/`. Both run on Sonnet and never change any code:
+
+- `reviewer` reviews a branch or a commit with `docs/REVIEW.md` and reports its findings by severity. A hook (`.claude/hooks/reviewer-read-only.mjs`) lets its Bash run only commands that read.
+- `ui-check` checks the running app in the browser with the Playwright MCP server (`.mcp.json`) against the brand skill and `docs/spec.md`, and reports anything off-brand or broken. Start the app with `npm run dev` first. A hook (`.claude/hooks/ui-check-files.mjs`) keeps its screenshots in `.playwright-mcp/`, which git ignores.

@@ -151,3 +151,12 @@ Not tested here: the one command on Windows and Linux. The scripts are written f
 
 - Look at dark mode in a real Chrome window. The scrollbars and the date picker's pop-up calendar don't appear in headless screenshots.
 - Compare Negotiation's dark blue with New's Cerulean on the board and in the funnel. They're further apart than they look in small screenshots, but both are blue.
+
+## Subagents: built, not yet tried
+
+Two project subagents are in `.claude/agents/`, both on Sonnet. Claude Code loads them when a session starts, so restart it before trying them.
+
+- **reviewer** reviews a branch, a commit or the uncommitted work with `docs/REVIEW.md`, and reports Important findings, then Not blocking, then at most five Nits. Its tools are Read, Grep, Glob and Bash. A PreToolUse hook in its file (`.claude/hooks/reviewer-read-only.mjs`) lets its Bash run only commands that read: `git` diff, log, show, grep, status and the like, `git branch` listing, `grep`, `rg`, `find`, `cat`, `head`, `tail`, `wc`, `ls`, `diff`, `cd`, `echo` and `pwd`. It blocks redirects other than to `/dev/null`, `$(...)`, backticks, `${...}`, braces, `git -c`, `git diff --output`, `find -exec` and `-delete`, and `rg --pre`. It was tried with 46 commands, read and write, and let through only the ones that read.
+- **ui-check** opens the running app with the Playwright MCP server at 1440 by 900, screenshots each page in both modes, reads the console, and reports what's broken, off-brand or different from the spec, comparing the dashboard and board with mockups A and C. The brand skill is loaded into it. It has no Edit, Write or Bash, and leaves out the Playwright tools that drag, upload or run code. Its instructions keep it from changing the app's data. The Playwright MCP server saves a relative file name from the project root, so a PreToolUse hook (`.claude/hooks/ui-check-files.mjs`) refuses any file outside `.playwright-mcp/`.
+
+Agent-file hooks only run once the project folder is trusted.

@@ -345,7 +345,8 @@ scripts/test.mjs        npm test: the three test suites
 scripts/check.mjs       npm run check: the code checks, then the test suites
 eslint.config.js, .prettierrc.json, .gitleaks.toml  the frontend lint and format rules, and the secrets scan
 lefthook.yml            the git pre-commit hook
-.claude/hooks/          Claude Code's hooks: check:quick when a turn ends, and the .env guard
+.claude/agents/         Claude Code's subagents: reviewer and ui-check
+.claude/hooks/          Claude Code's hooks: check:quick when a turn ends, the .env guard, and the subagents' guards
 .github/workflows/ci.yml  CI: gitleaks, then npm run check, on every push
 backend/accountable/    the FastAPI app: database, rules, API, sample data
 backend/tests/          pytest
@@ -829,3 +830,5 @@ They start their own servers on ports 8100 and 5180 with their own database (`tm
 ### Checks by eye
 
 Not automated: the dashboard and the board compared with the design reference at 1440 by 900, the same two in dark mode checked against the dark tokens and decision 8, and someone using every section and action in Chrome with the console open, in both modes.
+
+The ui-check subagent (`.claude/agents/ui-check.md`) can make a first pass: it screenshots each page of the running app in both modes into `.playwright-mcp/`, reads the console, and reports what's off-brand, broken or different from this spec. It doesn't replace the person's check.
