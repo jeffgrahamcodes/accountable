@@ -93,3 +93,4 @@ Not tested here: the one command on Windows and Linux. The scripts are written f
 ## Harness: in progress
 
 - **Docs reorganized.** The MVP's `intent.md` and `plan.md` moved to `docs/changes/mvp/`. `docs/spec.md` now describes the whole product as it stands, including the problem it solves, the plan's conventions, the review fixes and the decisions made during the build. `AGENTS.md` says to read the spec first and only the current branch's change folder, and `docs/REVIEW.md` flags code the spec doesn't describe.
+- **Coding standards.** `docs/STANDARDS.md` says how code is written here. `AGENTS.md` points to it, and `docs/REVIEW.md` checks every change against it.
