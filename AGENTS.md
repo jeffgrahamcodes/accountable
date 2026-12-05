@@ -35,6 +35,8 @@ Hooks run some of this for you:
 - In Claude Code, a Stop hook runs `npm run check:quick` when you finish a turn and sends any failure back to you. It blocks only once, so if something still fails, say so in your reply.
 - In Claude Code, a PreToolUse hook blocks any edit to `.env`, and any shell command that names it. Ask the user to make the change.
 
+CI (`.github/workflows/ci.yml`) runs on every push to any branch: gitleaks first, then `npm run check`. It uploads the Playwright report when it fails.
+
 ## Tests
 
 `npm test` runs every test and exits 1 if any fail, or if unit test coverage is under 80%.

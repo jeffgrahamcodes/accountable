@@ -113,3 +113,8 @@ Not tested here: the one command on Windows and Linux. The scripts are written f
   - In Claude Code, a Stop hook (`.claude/hooks/check-on-stop.mjs`) runs `npm run check:quick`, about 25 seconds, when Claude finishes a turn. A failure goes back to Claude once; at the next stop it lets Claude stop and tells the user if the check still fails.
   - A PreToolUse hook (`.claude/hooks/protect-env.mjs`) blocks Claude's edits to any `.env` file, and any shell command that names one.
   - All three were tested with deliberate failures in a throwaway clone, and the `.env` guard live in a session.
+- **CI.** `.github/workflows/ci.yml` runs one `check` job on every push to any branch.
+  - It installs gitleaks 8.30.1, checking the download's SHA-256, and scans the history and the files first.
+  - Then it sets up Node 24 and uv (setup-uv pinned to v10.4.2, which installs the latest uv) and runs `npm run check` with the runner's Google Chrome.
+  - On CI, Playwright also writes an HTML report, which the job uploads if it fails.
+  - It has no secrets. Its shell steps were replayed locally in a fresh clone with `CI=true` and UTC, and passed. It hasn't run on GitHub yet.

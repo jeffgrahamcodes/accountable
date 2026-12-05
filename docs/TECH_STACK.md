@@ -30,6 +30,8 @@ Hooks:
 - A git pre-commit hook, run by lefthook (`lefthook.yml`), formats the staged files, then runs lint, types and gitleaks, without the tests
 - Claude Code hooks (`.claude/settings.json`, scripts in `.claude/hooks/`) run `npm run check:quick` when Claude finishes a turn, and block any edit to `.env`
 
+CI is GitHub Actions (`.github/workflows/ci.yml`): on every push to any branch, one `check` job runs gitleaks, then `npm run check` with the runner's Google Chrome, and uploads the Playwright report if it fails. It uses no secrets.
+
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 
 Testing will cover:
