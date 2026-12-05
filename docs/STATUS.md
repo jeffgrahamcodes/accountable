@@ -25,7 +25,7 @@ If a port is taken (8000 or 5173), the server stops and says which port. Close w
 
 ## Plan: done
 
-`docs/intent.md` is agreed. The interview settled deletes (linked records are kept and unlinked, and an organization with deals can't be deleted), which links are required, rolled-up timelines, the close date set on Won or Lost, the stage probabilities, the board's Won and Lost columns, the dashboard's 12-month period and 7-day follow-up window, the sample data's business and the data volume.
+`docs/changes/mvp/intent.md` is agreed. The interview settled deletes (linked records are kept and unlinked, and an organization with deals can't be deleted), which links are required, rolled-up timelines, the close date set on Won or Lost, the stage probabilities, the board's Won and Lost columns, the dashboard's 12-month period and 7-day follow-up window, the sample data's business and the data volume.
 
 ## Design: done
 
@@ -41,7 +41,7 @@ Chosen: mockup A's dashboard and mockup C's pipeline, with the board inside A's 
 
 ## Build: done
 
-`docs/plan.md` is implemented, all nine phases. `npm test` passes: 128 backend tests (pytest), 61 frontend tests (Vitest) and 41 end-to-end tests (Playwright in Chrome), with every end-to-end test failing on any console error or warning.
+`docs/changes/mvp/plan.md` is implemented, all nine phases. `npm test` passes: 128 backend tests (pytest), 61 frontend tests (Vitest) and 41 end-to-end tests (Playwright in Chrome), with every end-to-end test failing on any console error or warning.
 
 - Phase 1, skeleton and test harness: done. `npm run dev` installs, starts both servers and opens the shell. `npm test` runs pytest, Vitest and Playwright and passes.
 - Phase 2, database and records: done. Five tables in SQLAlchemy Core, organizations, contacts and deals with their list figures, the main contact rule and the delete rules.
@@ -55,7 +55,7 @@ Chosen: mockup A's dashboard and mockup C's pipeline, with the board inside A's 
 
 ### Decided during the build
 
-These differ from, or add to, what `docs/plan.md` says:
+These differ from, or add to, what `docs/changes/mvp/plan.md` says:
 
 - **Library versions.** npm's latest React Router is 8 and TanStack Table is 9. The plan names React Router 7, and Table 9 rewrote its API, so both are pinned: React Router 7 and TanStack Table 8.
 - **`httpx2`, not `httpx`,** for FastAPI's TestClient, because the current Starlette warns that `httpx` is deprecated there.
@@ -66,7 +66,7 @@ These differ from, or add to, what `docs/plan.md` says:
 
 ## Review: in progress
 
-The `mvp` branch was reviewed against `main` with `docs/REVIEW.md` (bugs, security, and a match with `docs/spec.md` and `docs/plan.md`). `npm test` passed before the review. Findings:
+The `mvp` branch was reviewed against `main` with `docs/REVIEW.md` (bugs, security, and a match with `docs/spec.md` and `docs/changes/mvp/plan.md`). `npm test` passed before the review. Findings:
 
 Important:
 
@@ -89,3 +89,7 @@ Not blocking:
 Success criterion 8 needs a person: start the app with `npm run dev`, use every section and every action in Chrome the way a salesperson would, check each screen by eye against `docs/mockups/a-dashboard.png` and `docs/mockups/c-pipeline.png`, and keep the browser's console open to confirm it stays clean.
 
 Not tested here: the one command on Windows and Linux. The scripts are written for them (Node scripts, no inline environment variables, child processes started with the shell), but they've only been run on macOS.
+
+## Harness: in progress
+
+- **Docs reorganized.** The MVP's `intent.md` and `plan.md` moved to `docs/changes/mvp/`. `docs/spec.md` now describes the whole product as it stands, including the problem it solves, the plan's conventions, the review fixes and the decisions made during the build. `AGENTS.md` says to read the spec first and only the current branch's change folder, and `docs/REVIEW.md` flags code the spec doesn't describe.
