@@ -1,11 +1,12 @@
 /* The fetch wrapper. Every request carries the session's access token, and
-   nothing is sent while signed out. A 401 ends the session with its message.
-   Errors carry the backend's message and fields. A network failure, or a reply
-   without the JSON error shape, means the server can't be reached, which shows
-   the ServerDown message. */
+   nothing is sent while signed out. A 401 ends the session with its message,
+   unless the session has moved on since the request went out. Errors carry the
+   backend's message and fields. A network failure, or a reply without the JSON
+   error shape, means the server can't be reached, which shows the ServerDown
+   message. */
 
 import { useSyncExternalStore } from 'react';
-import { accessToken, endSession } from '../lib/auth';
+import { accessToken, tokenRefused } from '../lib/auth';
 
 export const SIGN_IN_TO_CONTINUE = 'Sign in to continue.';
 
@@ -63,7 +64,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   const data = await readJson(reply);
   if (reply.status === 401) {
     const message = isErrorBody(data) ? data.message : SIGN_IN_TO_CONTINUE;
-    endSession(message);
+    tokenRefused(token, message);
     throw new ApiError(401, message);
   }
   if (reply.ok && data !== undefined) return data as T;

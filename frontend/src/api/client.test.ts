@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { endSession, useEndMessage, useSession } from '../lib/auth';
+import { endSession, SESSION_KEY, SIGN_IN_UNREACHABLE, useEndMessage, useSession } from '../lib/auth';
 import { PRIYA, signInAs, stubFetch, testSession, TOM } from '../test/render';
 import { api, ApiError, errorMessage, markServerDown, ServerUnreachableError, useServerDown } from './client';
 
@@ -122,5 +122,51 @@ describe('the session', () => {
     replyWith(401, 'Unauthorized');
     await expect(api.get('/organizations')).rejects.toMatchObject({ status: 401, message: 'Sign in to continue.' });
     expect(renderHook(() => useSession()).result.current).toBeNull();
+  });
+
+  it.each([
+    ['the token was renewed', testSession(PRIYA, { access_token: 'renewed' })],
+    ['someone else signed in', testSession(TOM)],
+  ])('keeps the session when a 401 arrives after %s', async (_case, next) => {
+    let answer: (reply: Response) => void = () => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))),
+    );
+    const session = renderHook(() => useSession()).result;
+    const request = api.get('/organizations').catch((e: unknown) => e);
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+
+    act(() => signInAs(next));
+    answer(new Response(JSON.stringify({ message: 'Sign in to continue.' }), { status: 401 }));
+
+    expect(await request).toMatchObject({ status: 401 });
+    expect(session.current).toEqual(next);
+    expect(JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null')).toEqual(next);
+  });
+
+  it("sends nothing with an expired token while Supabase can't be reached to renew it, and keeps the session", async () => {
+    const expired = testSession(PRIYA, { expires_at: Date.now() - 60_000 });
+    // Supabase can't be reached, but the API can, and would refuse the expired token.
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).includes('/auth/v1/')) throw new TypeError('Failed to fetch');
+      return new Response(JSON.stringify({ message: 'Sign in to continue.' }), { status: 401 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    act(() => signInAs(expired));
+
+    const error = await api.get('/organizations').catch((e: unknown) => e);
+
+    expect(errorMessage(error)).toBe(SIGN_IN_UNREACHABLE);
+    expect(fetchMock.mock.calls.filter(([input]) => String(input).startsWith('/api'))).toEqual([]);
+    expect(renderHook(() => useSession()).result.current).toEqual(expired);
+    endSession(null); // stops the renewal waiting to try again
+  });
+
+  it("keeps the session when the backend can't check sign-ins for a moment", async () => {
+    const message = "Can't check your sign-in just now. Try again in a moment.";
+    replyWith(503, JSON.stringify({ message }));
+    await expect(api.get('/organizations')).rejects.toMatchObject({ status: 503, message });
+    expect(renderHook(() => useSession()).result.current?.person).toEqual(PRIYA);
   });
 });

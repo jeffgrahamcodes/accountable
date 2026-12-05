@@ -51,5 +51,5 @@ Both ends follow these.
 
 ## Backend rules
 
-- **The SQLite connection** waits up to 15 seconds for a lock, so a seed running beside the app makes it wait rather than fail.
+- **The SQLite connection** waits up to 15 seconds for a lock, so a seed running beside the app makes it wait rather than fail. Every transaction but a read takes the write lock as it begins (`BEGIN IMMEDIATE`). A save reads its person's row before it writes, and SQLite can't turn a read lock into a write lock while another save holds one, so two saves at once, as from two tabs, would otherwise fail rather than wait.
 - **The Postgres connections** are kept in a pool and checked before use, so one the pooler closed while it sat idle is replaced rather than failing a request.

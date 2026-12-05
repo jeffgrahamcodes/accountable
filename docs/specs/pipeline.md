@@ -56,7 +56,7 @@ Both ends follow these.
 
   Using the next card's id, not a number, keeps this right when the Won and Lost columns hide older cards.
 - **Renumbering** the other cards isn't a change to them (decision 9), so their `updated_by` stays as it was.
-- **Moves at the same time.** On Postgres a move locks the deals in the columns it changes until it's saved, so two people's moves are saved one after the other and positions never repeat or skip. SQLite saves one change at a time anyway.
+- **Changes to card places at the same time.** Moving a deal, adding one, deleting one and changing its stage in its form each hold the whole board until the change is saved, so two people's changes are saved one after the other and positions never repeat or skip. On Postgres that's an advisory lock held for the transaction. Locking the deals' rows wouldn't do, because an empty column has none to lock. SQLite needs nothing more: every save holds its write lock from the start (`running.md`).
 
 ## API
 

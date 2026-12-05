@@ -207,6 +207,20 @@ describe('renewing the access token', () => {
     expect(saved()).toMatchObject({ access_token: 'access-2' });
   });
 
+  it('never hands out an expired token while Supabase cannot be reached, and keeps the session', async () => {
+    fakeClock();
+    stubAuth(json(200, tokens(1)), offline, offline, json(200, tokens(2)));
+    await signIn('priya@accountable.example', 'stand-in-password');
+    await vi.advanceTimersByTimeAsync(HOUR - MINUTE);
+    vi.setSystemTime(NOW + HOUR); // expired before the renewal is tried again
+
+    await expect(accessToken()).rejects.toThrow(SIGN_IN_UNREACHABLE);
+    expect(saved()).toMatchObject({ access_token: 'access-1' });
+
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await accessToken()).toBe('access-2');
+  });
+
   it('ignores a renewal that arrives after signing out', async () => {
     fakeClock();
     const renewal = held();

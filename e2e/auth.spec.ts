@@ -5,7 +5,7 @@
 import type { Page } from '@playwright/test';
 import { expect, open, signIn, test } from './fixtures';
 import { API, apiGet, count, signOut, storedSession } from './helpers';
-import { PASSWORD, PEOPLE, PUBLISHABLE_KEY, SESSION_KEY, SUPABASE_URL, TODAY } from './settings';
+import { OUTSIDER, PASSWORD, PEOPLE, PUBLISHABLE_KEY, SESSION_KEY, SUPABASE_URL, TODAY } from './settings';
 
 const SECTIONS = [
   '/',
@@ -50,6 +50,8 @@ const ROUTES: [method: string, path: string, body?: object][] = [
 ];
 
 const RENEWAL = '/auth/v1/token?grant_type=refresh_token';
+const SIGN_IN_TO_CONTINUE = 'Sign in to continue.';
+const NO_ACCESS = "This account hasn't been given access to Accountable. Ask whoever runs it to add you.";
 const isApi = (url: string) => new URL(url).pathname.startsWith('/api/');
 
 function signInButton(page: Page) {
@@ -87,17 +89,23 @@ test.describe('signed out', () => {
     expect(apiRequests).toEqual([]);
   });
 
-  test('every API route refuses without a good token, and changes nothing', async ({ request }) => {
+  test('every API route refuses without a good token or without access, and changes nothing', async ({ request }) => {
     const before = await signIn(PEOPLE.priya);
     const asPriya = { Authorization: `Bearer ${before.access_token}` };
     const organizations = await (await request.get(`${API}/organizations`, { headers: asPriya })).json();
     const deal = await (await request.get(`${API}/deals/1`, { headers: asPriya })).json();
+    const outsider = await signIn(OUTSIDER);
 
-    for (const headers of [{}, { Authorization: 'Bearer not-a-token' }]) {
+    const refusals: [headers: Record<string, string>, message: string][] = [
+      [{}, SIGN_IN_TO_CONTINUE],
+      [{ Authorization: 'Bearer not-a-token' }, SIGN_IN_TO_CONTINUE],
+      [{ Authorization: `Bearer ${outsider.access_token}` }, NO_ACCESS],
+    ];
+    for (const [headers, message] of refusals) {
       for (const [method, path, body] of ROUTES) {
         const reply = await request.fetch(`${API}${path}`, { method, headers, data: body });
         expect(reply.status(), `${method} ${path}`).toBe(401);
-        expect(await reply.json(), `${method} ${path}`).toEqual({ message: 'Sign in to continue.' });
+        expect(await reply.json(), `${method} ${path}`).toEqual({ message });
       }
     }
 
@@ -117,6 +125,20 @@ test.describe('signed out', () => {
     const session = await storedSession(page);
     expect(session?.person).toEqual(PEOPLE.priya);
     expect(session?.expires_at).toBe(new Date(TODAY).getTime() + 3600_000);
+  });
+
+  test('someone the sign-in service knows but who has no access is told so and signed out', async ({
+    page,
+    consoleGuard,
+  }) => {
+    // The backend refuses their first requests with 401, which Chrome logs (decision 13).
+    consoleGuard.allow(/status of 401 .*\/api\//);
+    await page.goto('/organizations');
+    await fillAndSignIn(page, OUTSIDER.email, PASSWORD);
+    await expect(page.getByText(NO_ACCESS)).toBeVisible();
+    await expectSignInScreen(page);
+    await expect(page).toHaveURL('/organizations');
+    expect(await storedSession(page)).toBeNull();
   });
 
   test('a wrong password says so, and the right one then signs in', async ({ page, consoleGuard }) => {

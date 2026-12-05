@@ -57,7 +57,7 @@ The parts meet only at these points. An agent builds against them, not against a
 ### Part 2. Sign-in and who did what (backend)
 
 - `backend/accountable/auth.py` (new):
-  - It reads the bearer token and checks it as `auth.md` says: ES256 only, the key named by `kid`, `iss`, `aud`, `exp` by the real clock with 30 seconds of leeway (PyJWT reads `time.time()`, never `clock.py`), and a `sub` and an `email`. Anything wrong raises `AppError(401, "Sign in to continue.")`.
+  - It reads the bearer token and checks it as `auth.md` says: ES256 only, the key named by `kid`, `iss`, `aud`, `exp` by the real clock with 30 seconds of leeway (PyJWT reads `time.time()`, never `clock.py`), and a `sub` and an `email`. Anything wrong raises `AppError(401, "Sign in to continue.")`. Added after the review: a good token without `accountable_access: true` in its `app_metadata` raises a 401 with the no-access message (decision 13).
   - `PublishedKeys` fetches `SUPABASE_URL/auth/v1/.well-known/jwks.json` on first use and keeps the keys. It fetches again only for a `kid` it doesn't hold, and at most once a minute.
   - `current_person` returns the `Person` and keeps their `people` row up to date.
 - `backend/accountable/people.py` (new):
@@ -213,10 +213,12 @@ Parts 1, 2, 3, 4 and 5 start together, building against the agreed points above.
 6. **Part 4:** `people.spec.ts`, once Parts 2, 3 and 5 are in.
 7. **The person sets up Supabase:**
    - In the project, check that the JWT signing keys are ECC (P-256).
-   - Add two people, with display names.
+   - Turn off sign-ups: Authentication, Sign In / Providers, Allow new users to sign up.
+   - Add two people, with access and display names (`STATUS.md`, Adding people).
    - Fill in `.env`. Claude Code can't edit it.
    - Run `npm run dev`: sign in, add and change a record, log an activity and check the names.
    - Check that Supabase's security advisor lists no table without row level security.
+   - Check that someone added without access is refused with its message.
 
 **Done when:** criteria 1, 3 and 7 pass, and criterion 2 passes apart from signing out, which comes with the menu. Until Phase 3 the only way to sign out is to clear the browser's storage.
 
@@ -312,7 +314,7 @@ Every existing test keeps passing, signed in as Priya Shah, and the ones below a
 
 | File | Proves | Criterion |
 |---|---|---|
-| `test_auth.py` (new) | Every route under `/api`, listed from the app's own routes so a new one can't be missed, answers 401 "Sign in to continue." and changes nothing when the token is missing, malformed, signed by another key, expired by the real clock (with `ACCOUNTABLE_TODAY` set far off), or for another issuer or audience, or when it lacks `sub` or `email`. A good token is accepted, within the 30 seconds' leeway. The person comes from the token even when the body names someone else. A people row is added on the first request, updated when the name or email changes, and not rewritten when nothing has changed. Keys are fetched once, again for an unknown `kid`, and no more than once a minute, with the fetch stubbed. `GET /me` returns the person. | 2 |
+| `test_auth.py` (new) | Every route under `/api`, listed from the app's own routes so a new one can't be missed, answers 401 "Sign in to continue." and changes nothing when the token is missing, malformed, signed by another key, expired by the real clock (with `ACCOUNTABLE_TODAY` set far off), or for another issuer or audience, or when it lacks `sub` or `email`. A good token is accepted, within the 30 seconds' leeway. The person comes from the token even when the body names someone else. A people row is added on the first request, updated when the name or email changes, and not rewritten when nothing has changed. Keys are fetched once, again for an unknown `kid`, and no more than once a minute, with the fetch stubbed. `GET /me` returns the person. A good token without access is refused with its own message and adds no one (decision 13). | 2 |
 | `test_who.py` (new) | Who added and last changed each organization, contact, deal and activity, and who moved a deal, by drag and in the form. Decision 9's side effects (renumbering, unlinking and clearing a main contact) change nobody's `updated_by`. Replies give names, or the email for someone with no name. The sample data has no names. A change made after the seed rebuilt the tables still records its person. | 3 |
 | `test_search.py` (new) | Part of a name in any case, letters beyond A to Z included. `%` and `_` match themselves. Nothing under two characters. At most 5 of each kind. Names that start with the text come first, then A to Z. The details each result carries. | 4 |
 | `test_migrations.py` (new) | Alembic finds no difference between the migrations and `schema.py`. A new database gets the sample data once, and a start that fails half-way leaves it new. One that has its tables, even empty, never gets it. A file from before migrations is refused with its message. | 7 |
@@ -345,7 +347,7 @@ Every existing test keeps passing, signed in as Priya Shah, and the ones below a
 
 | File | Proves | Criterion |
 |---|---|---|
-| `auth.spec.ts` (new) | Signed out, every section shows the sign-in screen and every API route refuses. Signing in opens the address that was asked for. The wrong-password message, with its 400 named. Staying signed in after a reload. Renewing a token near its expiry, and one already expired on opening. Signing out from the menu in every open tab, with none of the last person's data showing for the next one. | 2 |
+| `auth.spec.ts` (new) | Signed out, every section shows the sign-in screen and every API route refuses. Signing in opens the address that was asked for. The wrong-password message, with its 400 named. Staying signed in after a reload. Renewing a token near its expiry, and one already expired on opening. Signing out from the menu in every open tab, with none of the last person's data showing for the next one. Someone who can sign in but has no access is refused and told why (decision 13). | 2 |
 | `people.spec.ts` (new) | Priya adds a record and logs an activity, then Tom edits it and moves a deal. Each record page, timeline and recent activity shows the right names, Jo shows as their email, and the sample data shows no name. | 3 |
 | `search.spec.ts` (new) | Finding an organization, a contact and a deal by part of a name in any case, from more than one page. Opening a result by click and by keyboard. The empty message. | 4 |
 | `theme.spec.ts` | System by default and for an unknown saved value, following the device's setting and its change while open. Light and Dark from the menu. The choice kept after a reload, on another page, and after signing out. No flash of the other mode, the sign-in screen included. The menu, the search results and the sign-in screen in dark mode, with a clean console. | 5 |
@@ -360,4 +362,5 @@ No test may reach Supabase, so these are done by the person:
 - **Criterion 1:** `npm run check` passes with the settings filled in `.env` and the computer offline.
 - **Criterion 6:** `npm start`, signed in as a real person, then the same on Render after the deploy. Sign in and out, add, edit and move, search, choose each theme, and check the names on records and timelines.
 - **Row level security:** Supabase's security advisor shows it on every table, `alembic_version` included.
+- **Who gets in:** Supabase's sign-ups are off, and someone added without access is refused with its message (decision 13).
 - **The look:** ui-check and a person's look in Chrome, in both modes: the sign-in screen, the top bar, the search results and the menu.

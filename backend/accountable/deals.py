@@ -1,6 +1,7 @@
 """Deals: lists, changes, the stage rules, board places and the main contact rule.
 Who added, last changed and moved each one follows decision 9."""
 
+import zlib
 from datetime import date
 
 from sqlalchemy import Connection, Row, bindparam, delete, func, insert, select, update
@@ -94,19 +95,18 @@ def _place_at_top(conn: Connection, deal_id: int, stage: str) -> None:
     renumber(conn, [deal_id, *column_ids(conn, stage, without=deal_id)])
 
 
-def _hold(conn: Connection, deal_id: int, to_stage: str) -> Row:
-    """The deal, with the columns its move changes held until the change is saved.
-    On Postgres, FOR UPDATE makes two people's moves save one after the other, so
-    positions never repeat or skip. SQLite leaves it out: it saves one change at
-    a time anyway. If someone moved the deal before its column was held, that
-    column is held too."""
-    held: set[str] = set()
-    deal = _row(conn, deal_id)
-    while not {deal.stage, to_stage} <= held:
-        held |= {deal.stage, to_stage}
-        conn.execute(select(deals.c.id).where(deals.c.stage.in_(held)).order_by(deals.c.id).with_for_update())
-        deal = _row(conn, deal_id)
-    return deal
+# The key of the board's lock on Postgres. Any fixed number would do.
+BOARD_LOCK = zlib.crc32(b"accountable board places")
+
+
+def _hold_board(conn: Connection) -> None:
+    """Holds the board until this change is saved, so two people's changes to card
+    places are saved one after the other and positions never repeat or skip. Locking
+    rows wouldn't do: an empty column has none to lock. On Postgres it's a lock held
+    for the transaction. SQLite needs none, because a save holds its write lock from
+    the start (db.py)."""
+    if conn.dialect.name == "postgresql":
+        conn.execute(select(func.pg_advisory_xact_lock(BOARD_LOCK)))
 
 
 # ---------- The stage rules, shared by the move and the form ----------
@@ -190,6 +190,7 @@ def create_deal(conn: Connection, data: DealIn, by: str) -> dict:
         probability = USUAL_PROBABILITY[data.stage]
         close_date = data.close_date or clock.today()
     stamp = clock.real_now()
+    _hold_board(conn)
     deal_id = conn.execute(
         insert(deals)
         .values(
@@ -215,7 +216,8 @@ def update_deal(conn: Connection, deal_id: int, patch: DealPatch, by: str) -> di
     deal = _row(conn, deal_id)
     sent = given(patch)
     if sent.get("stage", deal.stage) != deal.stage:
-        deal = _hold(conn, deal_id, sent["stage"])
+        _hold_board(conn)
+        deal = _row(conn, deal_id)  # as it is now, in case someone moved it meanwhile
     values: dict = {}
 
     for field in ("name", "value"):
@@ -267,7 +269,8 @@ def update_deal(conn: Connection, deal_id: int, patch: DealPatch, by: str) -> di
 def move_deal(conn: Connection, deal_id: int, stage: str, before_id: int | None, by: str) -> dict:
     """Move a card to a stage, just above the card before_id, or to the bottom when it's None.
     Moving a card is a change to its deal, even within its column (decision 9)."""
-    deal = _hold(conn, deal_id, stage)
+    _hold_board(conn)
+    deal = _row(conn, deal_id)
     if before_id == deal_id:
         raise invalid("before_id", "A card can't be dropped before itself")
     target = column_ids(conn, stage, without=deal_id)
@@ -288,6 +291,7 @@ def move_deal(conn: Connection, deal_id: int, stage: str, before_id: int | None,
 
 
 def delete_deal(conn: Connection, deal_id: int) -> None:
+    _hold_board(conn)
     deal = _row(conn, deal_id)
     conn.execute(delete(activities).where(activities.c.deal_id == deal_id))
     conn.execute(delete(stage_changes).where(stage_changes.c.deal_id == deal_id))

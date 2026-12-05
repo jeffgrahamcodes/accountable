@@ -144,6 +144,15 @@ export function endSession(message: string | null) {
   notify();
 }
 
+/** The backend refused this access token. Ends the session with the message, unless the
+    session has moved on since the request went out: renewed, or someone signed in again,
+    here or in another tab. That session is still good, so it stays. */
+export function tokenRefused(token: string, message: string) {
+  const saved = read();
+  const stillCurrent = session?.access_token === token && (saved === null || saved.access_token === token);
+  if (stillCurrent) endSession(message);
+}
+
 // Another tab signed in, renewed the token or signed out.
 window.addEventListener('storage', (event) => {
   if (event.key !== SESSION_KEY && event.key !== null) return;
@@ -246,10 +255,14 @@ export async function signOut(): Promise<void> {
   }
 }
 
-/** The access token for a request, waiting for any renewal in flight. Null when signed out. */
+/** The access token for a request, waiting for any renewal in flight. Null when signed out.
+    An expired token is never handed out: the backend would refuse it and end a session that's
+    still good. When Supabase can't be reached to renew it, this throws, and the session stays
+    for the renewal tried again shortly. */
 export async function accessToken(): Promise<string | null> {
   if (renewing) await renewing;
   else if (session && needsRenewal(session)) await renew();
+  if (session && session.expires_at <= Date.now()) throw new AuthError(SIGN_IN_UNREACHABLE, true);
   return session?.access_token ?? null;
 }
 

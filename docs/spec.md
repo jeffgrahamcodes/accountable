@@ -69,7 +69,7 @@ Each organization, contact, deal and activity records who added it and who last 
 - **The last 12 months:** this month and the 11 before it.
 - **The last 30 days:** today and the 29 days before it.
 - **Today:** the date in the team's time zone (decision 10).
-- **Person:** someone who can sign in. People are added in Supabase's dashboard. A person's **name** is their display name there, or their email when they have none.
+- **Person:** someone who can sign in. People are added in Supabase's dashboard and given access there (decision 13). A person's **name** is their display name there, or their email when they have none.
 
 ## Area files
 
@@ -78,7 +78,7 @@ The detail is in `docs/specs/`, one file per product area.
 | File | What it covers |
 |---|---|
 | `docs/specs/shell.md` | The app shell: the sidebar, the top bar and the menu under your initials, addresses, Page not found, screen widths and the server-down message |
-| `docs/specs/auth.md` | Sign-in and people: signing in and out, staying signed in, checking tokens, names and initials, who did what (decision 9), and the stand-in sign-in (decision 11) |
+| `docs/specs/auth.md` | Sign-in and people: signing in and out, staying signed in, checking tokens, who gets in (decision 13), names and initials, who did what (decision 9), and the stand-in sign-in (decision 11) |
 | `docs/specs/search.md` | The top bar's search, which finds any organization, contact or deal by name |
 | `docs/specs/theme.md` | Light and dark mode: Light, Dark or System in the menu (decision 12), how the choice is kept and how the page follows it |
 | `docs/specs/records.md` | What organizations, contacts and deals share: their tables, adding and editing (activities too), deleting, the lists' figures, and the layout of tables and record pages |
@@ -114,3 +114,4 @@ These settle questions the product raised. The code and tests refer to them by n
 | 10. The team's today | `docs/specs/architecture.md` |
 | 11. Signing in without Supabase | `docs/specs/auth.md` |
 | 12. System by default | `docs/specs/theme.md` |
+| 13. Who gets in | `docs/specs/auth.md` |

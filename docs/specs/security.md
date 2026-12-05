@@ -8,7 +8,8 @@ Part of the spec: `docs/spec.md` sums up the whole product, defines its terms an
 
 ## Security
 
-- **Everyone signs in.** Every route under `/api` needs a valid Supabase access token, checked on every request (`auth.md`). Without one the reply is 401 and nothing is read or changed. Signed out, the frontend shows only the sign-in screen and sends nothing to `/api`.
+- **Everyone signs in.** Every route under `/api` needs a valid Supabase access token from someone given access, checked on every request (`auth.md`). Without one the reply is 401 and nothing is read or changed. Signed out, the frontend shows only the sign-in screen and sends nothing to `/api`.
+- **Only people given access get in.** A valid token isn't enough on its own: Supabase lets anyone sign up to the project unless sign-ups are off, and the publishable key is public. The token must also carry `accountable_access: true` in its `app_metadata`, which only an admin can set, unlike `user_metadata`, which a person can change themselves (decision 13). Sign-ups are turned off in the project as well (`docs/STATUS.md`, Adding people).
 - **The person comes from the token,** never from the request, so nobody can act as someone else.
 - **The browser holds only the publishable key,** which Supabase means to be public. The database password, in `DATABASE_URL`, never leaves the backend.
 - **Supabase's Data API is shut out.** Supabase offers every table in the `public` schema through its Data API to anyone holding the publishable key. So every Accountable table, and Alembic's `alembic_version`, has row level security turned on, with no policies, and the Data API can't read or change any of them. The backend connects as the tables' owner, which row level security doesn't apply to. The migration that makes a table turns it on, on Postgres.

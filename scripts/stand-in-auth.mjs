@@ -1,13 +1,13 @@
 // A stand-in for Supabase Auth (decision 11, docs/specs/auth.md), so the end-to-end
 // tests, npm run dev:local and ui-check can sign in without Supabase or anyone's
 // real password. It answers the same few requests Supabase Auth does, in the same
-// shapes, for three test people who share one test password:
+// shapes, for three test people and an outsider, who share one test password:
 //   GET  /auth/v1/.well-known/jwks.json             the public signing key
 //   POST /auth/v1/token?grant_type=password         signing in
 //   POST /auth/v1/token?grant_type=refresh_token    renewing the access token
 //   POST /auth/v1/logout                            signing out
 // It makes a new P-256 key at each start, so tokens from an earlier run are refused.
-// Node's built-in modules only. Imported, it only exports PEOPLE and PASSWORD;
+// Node's built-in modules only. Imported, it only exports PEOPLE, OUTSIDER and PASSWORD;
 // run directly (node scripts/stand-in-auth.mjs --port 8001), it starts the server.
 
 import { generateKeyPairSync, randomBytes, randomUUID, sign, verify } from 'node:crypto';
@@ -22,6 +22,14 @@ export const PEOPLE = {
   priya: { id: '00000000-0000-4000-a000-000000000001', email: 'priya@accountable.example', name: 'Priya Shah' },
   tom: { id: '00000000-0000-4000-a000-000000000002', email: 'tom@accountable.example', name: 'Tom Becker' },
   jo: { id: '00000000-0000-4000-a000-000000000003', email: 'jo@accountable.example', name: null },
+};
+
+// Can sign in, but hasn't been given access to Accountable, as someone who signed
+// themselves up to the Supabase project would be (decision 13).
+export const OUTSIDER = {
+  id: '00000000-0000-4000-a000-000000000004',
+  email: 'outsider@accountable.example',
+  name: 'Sam Ortiz',
 };
 
 const TOKEN_LIFE_SECONDS = 3600;
@@ -65,7 +73,7 @@ class StandIn {
   }
 
   signInWithPassword({ email, password }) {
-    const person = Object.values(PEOPLE).find((p) => p.email === String(email ?? '').toLowerCase());
+    const person = [...Object.values(PEOPLE), OUTSIDER].find((p) => p.email === String(email ?? '').toLowerCase());
     if (!person || password !== PASSWORD) return INVALID_CREDENTIALS;
     const sessionId = randomUUID();
     const session = { person, current: null, previous: null, signedInAt: Math.floor(Date.now() / 1000) };
@@ -123,6 +131,8 @@ class StandIn {
     const userMetadata = { email: person.email, email_verified: true, phone_verified: false, sub: person.id };
     if (person.name) userMetadata.display_name = person.name;
     const appMetadata = { provider: 'email', providers: ['email'] };
+    // Only an admin can set app_metadata, which is where the access flag goes.
+    if (person !== OUTSIDER) appMetadata.accountable_access = true;
     const claims = {
       iss: this.issuer,
       sub: person.id,

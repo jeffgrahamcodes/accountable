@@ -27,15 +27,18 @@ Under Project Settings, JWT Keys, the signing key in use must be ECC (P-256). Ol
 
 ### Adding people
 
-There's no sign-up page. Add each person in Authentication, Users, Add user, Create new user, with their email and a password, and Auto Confirm User ticked. Give them a display name, which is the name Accountable shows. If the dialog has no field for it, run this in the SQL editor, with their name and email:
+There's no sign-up page, and the Supabase project mustn't allow sign-ups either. Once, in Authentication, Sign In / Providers, turn off **Allow new users to sign up**.
+
+Add each person in Authentication, Users, Add user, Create new user, with their email and a password, and Auto Confirm User ticked. Then give them access, and the display name Accountable shows, in the SQL editor, with their name and email:
 
 ```sql
 update auth.users
-set raw_user_meta_data = raw_user_meta_data || '{"display_name": "Priya Shah"}'
+set raw_app_meta_data = raw_app_meta_data || '{"accountable_access": true}',
+    raw_user_meta_data = raw_user_meta_data || '{"display_name": "Priya Shah"}'
 where email = 'priya@yourcompany.com';
 ```
 
-Someone without a display name shows as their email. A new name shows once they next sign in, or within the hour.
+Without access, Accountable refuses them even though Supabase lets them sign in (decision 13). Someone without a display name shows as their email. A new name, or access taken away, shows once they next sign in, or within the hour.
 
 ### Running it
 
@@ -49,7 +52,7 @@ The first run installs the packages it needs, starts the backend and the fronten
 npm run dev:local
 ```
 
-The same app on the local file `data/accountable.db`, with a stand-in for Supabase's sign-in. It reads no `.env`, needs no internet and never touches the team's data. Sign in as `priya@accountable.example` (Priya Shah), `tom@accountable.example` (Tom Becker) or `jo@accountable.example` (no display name), each with the stand-in's test password, `stand-in-password`. A `data/accountable.db` from before this change is refused with a message: run `npm run seed` to rebuild it.
+The same app on the local file `data/accountable.db`, with a stand-in for Supabase's sign-in. It reads no `.env`, needs no internet and never touches the team's data. Sign in as `priya@accountable.example` (Priya Shah), `tom@accountable.example` (Tom Becker) or `jo@accountable.example` (no display name), each with the stand-in's test password, `stand-in-password`. `outsider@accountable.example` signs in too, but hasn't been given access, so Accountable refuses them. A `data/accountable.db` from before this change is refused with a message: run `npm run seed` to rebuild it.
 
 Other commands:
 
@@ -234,10 +237,17 @@ These differ from, or add to, what `docs/changes/multi-user/plan.md` says. The s
 - **An unknown `ACCOUNTABLE_TIMEZONE` stops the backend at start,** as a missing `SUPABASE_URL` does (`running.md`).
 - **FastAPI's ReDoc page is off** in development too. The docs pages are at `/api/docs` only.
 - **A long organization name gives way in a search result.** ui-check found the contact's status chip cut off when the organization name was long. The chip now never shrinks. A result's name keeps its space, and the organization name gives way first, down to a few letters, so deals whose names start with their organization's stay easy to tell apart. `search.spec.ts` checks both with the sample data's longest organization name (`search.md`).
+- **Only people given access get in** (decision 13). The reviewer found that anyone could sign themselves up to the Supabase project with the public publishable key, and then use Accountable. The backend now also needs `accountable_access: true` in the token's `app_metadata`, which only an admin can set, and refuses anyone without it with its own 401 message. Adding people says to turn off Supabase's sign-ups and how to give access. The stand-in has an outsider without access, and `test_auth.py` and `auth.spec.ts` prove the refusal (`auth.md`, `security.md`).
+- **The independent review's five Important findings are fixed** (`docs/INDEPENDENT_REVIEW.md`):
+  - **One lock for the board.** Moving, adding and deleting a deal, and changing its stage in its form, hold the whole board on Postgres with an advisory lock for the transaction, in place of locking the deals in the columns, which missed an empty column (`pipeline.md`). It runs only on Postgres, which no test reaches, so it was checked by hand against a throwaway local Postgres in Docker: two moves, and two new deals, into an empty column at once both got position 0 before the fix, and 0 and 1 after it.
+  - **A late 401 ends only the session it was for.** One that arrives after the token was renewed, or someone else signed in, here or in another tab, leaves the new session alone (`auth.md`).
+  - **No request goes out with an expired token.** When Supabase can't be reached to renew it, the request fails with the sign-in service's message and the session stays, rather than the backend's 401 ending it (`auth.md`).
+  - **The keys that can't be fetched give a 503, not a 401,** so the browser keeps the session, and a failed fetch is tried again after 5 seconds rather than a minute (`auth.md`). This was also the earlier review's first smaller finding.
+  - **SQLite saves take the write lock as they begin** (`BEGIN IMMEDIATE`), so two saves at once wait for each other rather than the second failing with "database is locked" (`running.md`). Reads still begin as before.
 - **The Render region** in `render.yaml` is `virginia`, nearest the team in New York. Change it to the Supabase project's region before creating the service.
 
 ### Left for the person
 
-- **Phase 1, step 7:** in Supabase, check the JWT signing key is ECC (P-256), add two people with display names, fill in `.env`, then run `npm run dev`: sign in, add and change a record, log an activity and check the names. Check that the security advisor lists no table without row level security, `alembic_version` included.
+- **Phase 1, step 7:** in Supabase, check the JWT signing key is ECC (P-256), turn off sign-ups, add two people with access and display names (Adding people), fill in `.env`, then run `npm run dev`: sign in, add and change a record, log an activity and check the names. Check that the security advisor lists no table without row level security, `alembic_version` included, and that someone added without access is refused with its message. Anyone added before the access check needs the SQL in Adding people before they can use Accountable.
 - **Phase 4, step 4:** run `npm start` and go through `testing.md`'s checks against Supabase (criterion 6), then create the Render service from `render.yaml`, enter the three settings, and do the same checks on the onrender.com address. The first deploy's build log shows `node --version` (plan, Risk 14).
-- **Then (Phase 4, step 6):** the reviewer subagent reviews the branch, ui-check checks `npm run dev:local` in both modes, and `docs/IMPROVE.md` is followed before the merge.
+- **Then (Phase 4, step 6):** the reviewer has reviewed the branch, and its Important finding is fixed (Decided during the build). Of its two smaller findings, the failed key fetch is fixed with the independent review's, and one is open: a person can change their own display name, so "Added by" can name someone else. The independent review's nit is open too: the replies to adding and changing an activity don't carry `added_by` and `changed_by`, which the plan promised. ui-check checks `npm run dev:local` in both modes, and `docs/IMPROVE.md` is followed before the merge.

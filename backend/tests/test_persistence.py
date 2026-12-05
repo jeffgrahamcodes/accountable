@@ -1,14 +1,19 @@
 """Every change is kept: it's all there through a new engine on the same file, as
 after a restart. A missing database file is created, migrated and filled with the
-sample data at start, and an existing one is left as it is."""
+sample data at start, and an existing one is left as it is. Two saves at once
+wait for each other on SQLite rather than one failing."""
+
+import threading
 
 import tokens
-from accountable import config, db
+from accountable import config, db, people
 from accountable.main import app
 from accountable.schema import organizations
+from accountable.schema import people as people_table
 from conftest import BASE_URL
 from fastapi.testclient import TestClient
 from sqlalchemy import inspect, select
+from sqlalchemy.exc import OperationalError
 
 
 def restarted() -> TestClient:
@@ -55,3 +60,34 @@ def test_a_relative_database_path_is_taken_from_the_repo_root(monkeypatch):
     assert config.db_path() == config.REPO_ROOT / "tmp" / "somewhere.db"
     monkeypatch.delenv("ACCOUNTABLE_DB")
     assert config.db_path() == config.REPO_ROOT / "data" / "accountable.db"
+
+
+def test_two_saves_that_read_before_writing_wait_for_each_other_rather_than_fail(fresh_db):
+    """Every save reads its person's row before it writes. When the second save had
+    read too before the first wrote, SQLite refused the second at once (db.py)."""
+    second_has_read = threading.Event()
+    first_has_written = threading.Event()
+    failures: list[OperationalError] = []
+
+    def second_save():
+        try:
+            with db.write() as conn:
+                conn.execute(select(people_table.c.id)).all()
+                second_has_read.set()
+                first_has_written.wait(timeout=2)
+                people.remember(conn, tokens.JO)
+        except OperationalError as exc:  # "database is locked"
+            failures.append(exc)
+
+    second = threading.Thread(target=second_save)
+    with db.write() as conn:
+        conn.execute(select(people_table.c.id)).all()
+        second.start()
+        second_has_read.wait(timeout=0.3)  # held back until this save is done, once saves wait for each other
+        people.remember(conn, tokens.TOM)
+        first_has_written.set()
+    second.join(timeout=5)
+
+    assert failures == []
+    with db.read() as conn:
+        assert set(conn.scalars(select(people_table.c.email))) == {tokens.TOM.email, tokens.JO.email}

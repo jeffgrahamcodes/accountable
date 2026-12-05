@@ -28,4 +28,6 @@ export interface Person {
 }
 
 export const PEOPLE: Record<'priya' | 'tom' | 'jo', Person> = standIn.PEOPLE;
+// Can sign in to the stand-in, but hasn't been given access (decision 13).
+export const OUTSIDER: Person = standIn.OUTSIDER;
 export const PASSWORD: string = standIn.PASSWORD;

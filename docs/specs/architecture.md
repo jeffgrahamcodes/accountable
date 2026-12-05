@@ -14,7 +14,7 @@ Part of the spec: `docs/spec.md` sums up the whole product, defines its terms an
 ### Worth knowing
 
 - **No raw SQL, and foreign keys.** SQLite doesn't enforce foreign keys unless a raw setting is sent on each connection, so the backend applies every delete rule itself, in one transaction, with SQLAlchemy Core. Postgres enforces the declared foreign keys as well, so a race the backend's own checks miss, such as a deal added to an organization while someone else deletes it, is refused with 409 rather than saving a broken link.
-- **Two databases, one code path.** The backend runs the same SQLAlchemy Core statements on Postgres and SQLite. The tests run on SQLite only, so the places where the two differ are kept few and named: how a connection is made, migrations, row level security (`security.md`), search's `lower()` (`search.md`), locking the columns during a move (`pipeline.md`), and moving each id sequence past the sample data's ids, which it sets itself (`sample-data.md`).
+- **Two databases, one code path.** The backend runs the same SQLAlchemy Core statements on Postgres and SQLite. The tests run on SQLite only, so the places where the two differ are kept few and named: how a connection is made, migrations, row level security (`security.md`), search's `lower()` (`search.md`), holding the board during a change to card places (`pipeline.md`), and moving each id sequence past the sample data's ids, which it sets itself (`sample-data.md`).
 
 ---
 
@@ -157,6 +157,8 @@ Everything is JSON under `/api`, and every route needs the signed-in person's to
 Errors:
 
 - 401 for a missing, invalid or expired token: "Sign in to continue."
+- 401 for a good token from someone not given access (decision 13): "This account hasn't been given access to Accountable. Ask whoever runs it to add you."
+- 503 when the keys to check a token can't be fetched from Supabase: "Can't check your sign-in just now. Try again in a moment."
 - 422 for invalid input, with a message for each field.
 - 404 for a record that doesn't exist.
 - 409 for a duplicate organization name, such as "An organization called Harbor Point Logistics already exists.", a blocked delete, or a link to a record someone else has just deleted.
@@ -165,7 +167,7 @@ Every error carries a plain-English message the frontend can show as it is.
 
 ## Frontend
 
-- **Data.** TanStack Query fetches everything, with the refetch and instant-update rules in Conventions. A failed fetch is retried twice when the server can't be reached, then the app shows the server-down message. A 401 reply isn't retried: it ends the session (`auth.md`).
+- **Data.** TanStack Query fetches everything, with the refetch and instant-update rules in Conventions. A failed fetch is retried twice when the server can't be reached, then the app shows the server-down message. A 401 reply isn't retried: it ends the session, unless the session has moved on since the request went out (`auth.md`).
 - **No React StrictMode.** Development and the tests run on the dev server, where StrictMode renders everything twice. At full volume that doubled the time for the board's totals to change after a drop.
 - **Vite** warms up the app's entry files when it starts, and pre-bundles every library, so it never reloads the page mid-session to bundle one.
 - **Shared components:**

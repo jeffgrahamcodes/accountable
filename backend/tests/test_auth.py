@@ -1,7 +1,8 @@
 """Every route under /api needs a valid Supabase access token (auth.md, Backend
-rules). Without one the reply is 401 and nothing is read or changed. The person
-comes from the token, never from the request, and their people row is kept up
-to date from it. Keys are fetched once, and again only for an unknown key."""
+rules), from someone an admin has given access (decision 13). Without one the
+reply is 401 and nothing is read or changed. The person comes from the token,
+never from the request, and their people row is kept up to date from it. Keys
+are fetched once, and again only for an unknown key."""
 
 import re
 import time
@@ -78,6 +79,27 @@ BAD_AUTHORIZATIONS = {
 }
 
 
+# Good tokens, from people who can sign in to the Supabase project but haven't
+# been given access.
+WITHOUT_ACCESS = {
+    "signed themselves up": tokens.token(tokens.OUTSIDER),
+    "no app metadata": tokens.token(app_metadata=None),
+    "access taken away": tokens.token(app_metadata={**tokens.SIGNED_UP, "accountable_access": False}),
+    "access as text": tokens.token(app_metadata={**tokens.SIGNED_UP, "accountable_access": "true"}),
+    # A person can change their own user_metadata, so it can't give access.
+    "access in user metadata": tokens.token(
+        tokens.OUTSIDER, user_metadata={"display_name": "Sam Ortiz", "accountable_access": True}
+    ),
+}
+
+
+def assert_every_route_refuses(client: TestClient, headers: dict[str, str], message: str):
+    for method, path in api_routes():
+        url = re.sub(r"\{[^}]+\}", "1", path)
+        reply = client.request(method, url, json=BODIES.get((method, path)), headers=headers)
+        assert (reply.status_code, reply.json()) == (401, {"message": message}), (method, url)
+
+
 def test_the_route_list_covers_the_whole_api():
     routes = api_routes()
     assert ("GET", "/api/me") in routes and ("GET", "/api/meta") in routes
@@ -93,11 +115,19 @@ def test_every_route_refuses_a_bad_token_and_changes_nothing(anonymous, engine, 
     before = snapshot(engine)
     authorization = BAD_AUTHORIZATIONS[kind]
     headers = {"Authorization": authorization} if authorization else {}
-    for method, path in api_routes():
-        url = re.sub(r"\{[^}]+\}", "1", path)
-        reply = anonymous.request(method, url, json=BODIES.get((method, path)), headers=headers)
-        assert (reply.status_code, reply.json()) == (401, {"message": "Sign in to continue."}), (method, url)
+    assert_every_route_refuses(anonymous, headers, "Sign in to continue.")
     assert snapshot(engine) == before
+
+
+@pytest.mark.parametrize("kind", WITHOUT_ACCESS)
+def test_every_route_refuses_a_good_token_without_access_and_adds_no_one(anonymous, engine, kind):
+    seed("sample", engine)
+    before = snapshot(engine)
+    headers = {"Authorization": f"Bearer {WITHOUT_ACCESS[kind]}"}
+    no_access = "This account hasn't been given access to Accountable. Ask whoever runs it to add you."
+    assert_every_route_refuses(anonymous, headers, no_access)
+    assert snapshot(engine) == before
+    assert people_rows(engine) == []
 
 
 def test_a_good_token_is_accepted_whatever_the_apps_frozen_clock_says(anonymous, monkeypatch):
@@ -228,3 +258,31 @@ def test_a_token_signed_with_a_newly_published_key_is_accepted(anonymous, monkey
     clock_at(61)
     rotated = tokens.headers(key=tokens.OTHER_KEY, kid="rotated")
     assert anonymous.get("/api/meta", headers=rotated).status_code == 200
+
+
+def test_a_failed_fetch_is_tried_again_after_5_seconds_not_a_minute(clock_at):
+    published = Published(tokens.published())
+    published.fails = True
+    keys = auth.PublishedKeys(fetch=published)
+    assert keys.get(tokens.KID) is None
+    published.fails = False
+    clock_at(4)
+    assert keys.get(tokens.KID) is None
+    assert published.fetches == 1
+    clock_at(5)
+    assert keys.get(tokens.KID) is not None
+    assert published.fetches == 2
+
+
+def test_a_token_gets_a_503_not_a_401_while_the_keys_cannot_be_fetched(anonymous, monkeypatch, clock_at):
+    # A 401 would end a session that may be good. Without a token it's still a 401.
+    published = Published(tokens.published())
+    published.fails = True
+    monkeypatch.setattr(auth, "keys", auth.PublishedKeys(fetch=published))
+    reply = anonymous.get("/api/meta", headers=tokens.headers())
+    assert (reply.status_code, reply.json()) == (503, {"message": auth.KEYS_UNREACHABLE})
+    assert anonymous.get("/api/meta").status_code == 401
+
+    published.fails = False
+    clock_at(5)
+    assert anonymous.get("/api/meta", headers=tokens.headers()).status_code == 200
