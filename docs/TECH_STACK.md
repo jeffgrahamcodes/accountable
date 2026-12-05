@@ -35,7 +35,7 @@ Subagents, in `.claude/agents/`, both on Sonnet:
 - reviewer reviews a change with `docs/REVIEW.md`. Its hook lets its Bash run only commands that read
 - ui-check checks the running app with the Playwright MCP server (`.mcp.json`) against the brand skill and the spec. Its hook keeps its screenshots in the git-ignored `.playwright-mcp/`
 
-CI is GitHub Actions (`.github/workflows/ci.yml`): on every push to any branch, one `check` job runs gitleaks, then `npm run check` with the runner's Google Chrome, and uploads the Playwright report if it fails. It uses no secrets.
+CI is GitHub Actions (`.github/workflows/ci.yml`): on every push to any branch, one `check` job runs gitleaks, then `npm run check:quick`, which leaves out the end-to-end tests. It uses no secrets.
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 

@@ -298,7 +298,7 @@ The salesperson is an account executive at a small B2B software company, selling
 - **`npm run check`** runs the code checks (Prettier, ESLint, tsc, ruff, ty, a complexity limit of 15 per function and gitleaks), then `npm test`, and fails if any fails. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting.
 - **Committing** runs a pre-commit hook, installed with the packages, that formats the staged files and stages the result, then runs ESLint, ruff check, tsc, ty and gitleaks. It leaves the tests to `npm run check`, so it takes a second or two.
 - **Claude Code** runs `npm run check:quick` when it finishes a turn and gets one chance to fix a failure. It can't edit `.env`.
-- **CI** runs on every push to any branch. It scans for secrets with gitleaks before installing anything, then runs `npm run check` with the Google Chrome on GitHub's runner. When it fails, the Playwright HTML report, with the failed tests' traces, is attached to the run. It needs no secrets.
+- **CI** runs on every push to any branch. It scans for secrets with gitleaks before installing anything, then runs `npm run check:quick`, so it leaves out the end-to-end tests. Those run locally, with `npm run check` or `npm test`. It needs no secrets.
 - **No internet** is needed once the app is installed.
 
 ## Quality
@@ -347,7 +347,7 @@ eslint.config.js, .prettierrc.json, .gitleaks.toml  the frontend lint and format
 lefthook.yml            the git pre-commit hook
 .claude/agents/         Claude Code's subagents: reviewer and ui-check
 .claude/hooks/          Claude Code's hooks: check:quick when a turn ends, the .env guard, and the subagents' guards
-.github/workflows/ci.yml  CI: gitleaks, then npm run check, on every push
+.github/workflows/ci.yml  CI: gitleaks, then npm run check:quick, on every push
 backend/accountable/    the FastAPI app: database, rules, API, sample data
 backend/tests/          pytest
 frontend/               the React app, with its Vitest tests beside the code

@@ -115,9 +115,9 @@ Not tested here: the one command on Windows and Linux. The scripts are written f
   - All three were tested with deliberate failures in a throwaway clone, and the `.env` guard live in a session.
 - **CI.** `.github/workflows/ci.yml` runs one `check` job on every push to any branch.
   - It installs gitleaks 8.30.1, checking the download's SHA-256, and scans the history and the files first.
-  - Then it sets up Node 24 and uv (setup-uv pinned to v10.4.2, which installs the latest uv) and runs `npm run check` with the runner's Google Chrome.
-  - On CI, Playwright also writes an HTML report, which the job uploads if it fails.
-  - It has no secrets. Its shell steps were replayed locally in a fresh clone with `CI=true` and UTC, and passed. It hasn't run on GitHub yet.
+  - Then it sets up Node 24 and uv (setup-uv pinned to v10.4.2, which installs the latest uv) and runs `npm run check:quick`, which leaves out the end-to-end tests. Run `npm run check` locally to cover them.
+  - It first ran `npm run check`, with the runner's Google Chrome, and uploaded Playwright's HTML report when it failed. The end-to-end tests, the upload step and Playwright's CI-only HTML report were taken out when it moved to `npm run check:quick`.
+  - It has no secrets. Its shell steps were replayed locally in a fresh clone with `CI=true` and UTC, and passed, when it still ran `npm run check`. It hasn't run on GitHub yet.
 - **Improving the harness.** `docs/IMPROVE.md` is a short routine for Deploy, after the review fixes and before the merge: learn from what went wrong on the change and fold it back into AGENTS.md, docs/REVIEW.md or the checks. `AGENTS.md` points to it.
 
 ## Dark mode: built
