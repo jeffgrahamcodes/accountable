@@ -143,6 +143,10 @@ Not tested here: the one command on Windows and Linux. The scripts are written f
 
 - **The Stage dropdown's arrow followed light mode only.** It was an inline SVG background with `#456C79` written as `%23456C79`, which the no-raw-color check missed. It's now Lucide's ChevronDown in `--ink-muted`, beside the select in a `.select` wrapper, and the check also finds `%23` colors. In dark mode the arrow is now `#7F9CA6`. In light mode the arrow's pixels are unchanged, and only 13 pixels on the select's rounded corners differ, by 1 in one color channel.
 
+### Improving the harness
+
+`docs/IMPROVE.md` was followed for the first time. Prettier failed three times on this change, twice in the build and once in the review fix, so AGENTS.md now says to run `npm run format` before `npm run check`. The review found three places where a test didn't prove what spec.md or the plan said it did, so AGENTS.md now says to keep spec.md's test rows and the plan's Proof in step with the tests. IMPROVE.md now looks at every session of the change, and keeps a "Seen once" list so the next round can tell when a mistake comes back.
+
 ### Left for the person checking it
 
 - Look at dark mode in a real Chrome window. The scrollbars and the date picker's pop-up calendar don't appear in headless screenshots.

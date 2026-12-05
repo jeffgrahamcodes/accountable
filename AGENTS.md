@@ -28,7 +28,7 @@ It runs, in turn and carrying on after a failure, then prints a PASS or FAIL sum
 - gitleaks over the git history and the working tree, allowing the git-ignored `.env` (`.gitleaks.toml`)
 - `npm test`, with at least 80% unit test coverage for the backend and the frontend
 
-`npm run check:quick` runs the same without the end-to-end tests. `npm run format` fixes the formatting.
+`npm run check:quick` runs the same without the end-to-end tests. `npm run format` fixes the formatting. Run it before `npm run check`: unformatted code is the most common failure, and each one costs a full run.
 
 Hooks run some of this for you:
 
@@ -49,3 +49,5 @@ It runs three suites in turn, carrying on after a failure, then prints a PASS or
 - End-to-end tests: Playwright Test with the installed Google Chrome, in `e2e/` (`npm run test:e2e`)
 
 The end-to-end tests start their own servers on ports 8100 and 5180 with their own database (`tmp/e2e.db`), so nothing else needs to be running and your data is never touched. They fail on any browser console error or warning. A leftover `.only` fails the run rather than skipping the other tests.
+
+`docs/spec.md`'s test tables say what each test file proves, and the plan's Proof says what the change's tests will prove. When you add or change a test, make its row in `spec.md` say what it actually proves, and check that the tests prove everything Proof promised.
