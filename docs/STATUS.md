@@ -160,3 +160,11 @@ Two project subagents are in `.claude/agents/`, both on Sonnet. Claude Code load
 - **ui-check** opens the running app with the Playwright MCP server at 1440 by 900, screenshots each page in both modes, reads the console, and reports what's broken, off-brand or different from the spec, comparing the dashboard and board with mockups A and C. The brand skill is loaded into it. It has no Edit, Write or Bash, and leaves out the Playwright tools that drag, upload or run code. Its instructions keep it from changing the app's data. The Playwright MCP server saves a relative file name from the project root, so a PreToolUse hook (`.claude/hooks/ui-check-files.mjs`) refuses any file outside `.playwright-mcp/`.
 
 Agent-file hooks only run once the project folder is trusted.
+
+## Spec split by area: done
+
+`docs/spec.md` is now a short summary: the problem, what Accountable is, its terms, and indexes of the area files and the eight decisions. The detail moved word for word into 15 area files in `docs/specs/`: shell, theme, records, organizations, contacts, deals, activities, pipeline, dashboard, sample data, running, architecture, design, security and testing. Each keeps its own decisions and smaller rules, under the original's Part 1 (Requirements) and Part 2 (Design). Only cross-references changed, such as "in Part 1" becoming the file that now holds it.
+
+AGENTS.md says to read `docs/spec.md` first, then only the area files a change touches, and to update every spec file a change affects in the same change. `docs/REVIEW.md`'s spec passes, and the reviewer and ui-check subagents, now cover the area files.
+
+Three code comments still point at sections of the old `spec.md` (`frontend/src/styles/tokens.css`, `frontend/src/styles/tokens.test.ts` and `e2e/theme.spec.ts`). They're left for a change that touches that code.

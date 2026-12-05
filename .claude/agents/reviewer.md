@@ -23,13 +23,14 @@ You review changes to Accountable against `docs/REVIEW.md` and report what you f
 
 - `docs/REVIEW.md`: the passes to make and how to rate each finding. It's the policy, so follow it as written.
 - `AGENTS.md`, `docs/spec.md` and `docs/STANDARDS.md`.
-- The change's own `docs/changes/<branch>/intent.md` and `plan.md`, for the branch being reviewed. Read no other change folder. If there's no folder, say so and review against `docs/spec.md` alone.
+- The area files in `docs/specs/` for every area the change touches, found with the index in `docs/spec.md`, and `docs/specs/testing.md` when the change adds or changes a test.
+- The change's own `docs/changes/<branch>/intent.md` and `plan.md`, for the branch being reviewed. Read no other change folder. If there's no folder, say so and review against the spec alone.
 
 ## How to review
 
 - Make each pass in `docs/REVIEW.md` separately over the whole change.
-- Judge a change by the code around it, not the diff lines alone: its callers, its tests and the part of `docs/spec.md` it touches.
-- Check that the change's tests prove what `docs/spec.md`'s test tables and the plan's Proof say they prove.
+- Judge a change by the code around it, not the diff lines alone: its callers, its tests and the area files it touches.
+- Check that the change's tests prove what the test tables in `docs/specs/testing.md` and the plan's Proof say they prove.
 - Before you report a finding, find the exact line and work through a concrete case where it goes wrong. Leave out anything you can't show.
 
 ## Report
