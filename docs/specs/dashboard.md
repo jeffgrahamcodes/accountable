@@ -12,7 +12,7 @@ Part of the spec: `docs/spec.md` sums up the whole product, defines its terms an
 
 ## Dashboard
 
-Everything on the dashboard comes from the data and updates whenever the data changes, such as after a deal is marked won or a follow-up is added.
+Everything on the dashboard comes from the whole team's data, not only yours, and updates whenever the data changes, such as after a deal is marked won or a follow-up is added.
 
 - **Summary line.** In the accent serif, for example: "Wednesday, December 3. 4 follow-ups overdue, 6 due this week."
 - **Four figures:**
@@ -25,7 +25,7 @@ Everything on the dashboard comes from the data and updates whenever the data ch
 - **Funnel.** For each stage from New to Won, the value and count of the deals that reached it, as narrowing bars, with each bar's share of the first. It covers the open deals and the deals closed in the last 12 months (decision 2).
 - **Open pipeline (the pipeline visual).** One bar split by open stage in the stage colors. Beside it is each stage's value, count and expected revenue. Clicking it opens the board.
 - **Follow-ups.** Grouped as Overdue, Today and Next 7 days, oldest first. Each shows its description, its record (a link), its date and a checkbox to mark it done. A follow-up marked done leaves the list at once, and comes back if the save fails. If there are none: "No follow-ups due in the next 7 days."
-- **Recent activity.** The 10 newest timeline entries dated now or earlier, across every record, each with a link to its record.
+- **Recent activity.** The 10 newest timeline entries dated now or earlier, across every record, each with a link to its record and who logged it or moved the deal (`auth.md`).
 
 ---
 
@@ -43,7 +43,7 @@ Both ends follow these.
 
 ## API
 
-Paths are under `/api`. The rest of the API, and its errors, are in `architecture.md`.
+Paths are under `/api`. Every route needs the signed-in person's token. The rest of the API, and its errors, are in `architecture.md`.
 
 | Method and path | What it does |
 |---|---|
@@ -57,7 +57,7 @@ Paths are under `/api`. The rest of the API, and its errors, are in `architectur
 
 The mockups, and why they were chosen, are in `design.md`.
 
-**The dashboard, from A:**
+**The dashboard, from A:** the top bar (`shell.md`) puts everything 64px lower than in A.
 
 - The layout, top to bottom:
   - The page title with Add deal, then the summary line under it.

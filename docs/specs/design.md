@@ -1,6 +1,6 @@
 # Spec: Visual design
 
-Part of the spec: `docs/spec.md` sums up the whole product, defines its terms and indexes the area files. This file covers the visual design: the color tokens in both modes, stage and status colors (decision 1), dark mode's surfaces (decision 8), contrast, type, shapes and spacing, charts, motion, words, the formats for money and dates, and the mockups. Each screen's own design notes are with its area.
+Part of the spec: `docs/spec.md` sums up the whole product, defines its terms and indexes the area files. This file covers the visual design: the color tokens in both modes, stage and status colors (decision 1), dark mode's surfaces (decision 8), contrast, type, shapes and spacing, charts, motion, words (sign-in, search and the menu's included), the formats for money and dates, and the mockups. Each screen's own design notes are with its area.
 
 ## Decisions
 
@@ -12,7 +12,7 @@ Part of the spec: `docs/spec.md` sums up the whole product, defines its terms an
 
 - **Money shows as `$48,500`.** The dollar sign is its currency, since everything is in US dollars. Chart axes shorten large amounts to `$1.2M`. Everywhere else shows the full amount.
 - **Dates show as `Dec 18, 2026`,** without the year when it's this year on cards and timelines. Timeline times read `Today, 10:30 AM`, `Yesterday, 4:15 PM` or `Nov 28, 2:00 PM`.
-- **Fonts are bundled with the app,** not loaded from Google Fonts, because it has to work without an internet connection.
+- **Fonts are bundled with the app,** not loaded from Google Fonts, so no page waits on another site and `npm run dev:local` and the tests work without an internet connection.
 
 ### Worth knowing
 
@@ -90,6 +90,7 @@ Chips are pills with a fill, or a colored dot and text where a fill would be too
 | Page title | Instrument Sans | 28px, 600 |
 | Panel title | Instrument Sans | 16px, 600 |
 | Body and table text | Instrument Sans | 14px, 400 |
+| Initials in the top bar | Instrument Sans | 13px, 700, white on Cerulean |
 | Column headings, labels | Instrument Sans | 12px, 600, muted ink |
 | Dashboard summary line, empty states | Instrument Serif | 22px for the summary line; italic for empty states |
 | Money, counts, percentages, dates in tables and cards | JetBrains Mono | 13 to 14px in tables; 28px, 500 in dashboard figures |
@@ -109,7 +110,8 @@ Numbers in tables are right-aligned with tabular figures so they line up.
   - Secondary: `--tint` with `--ink` text.
   - Destructive: Raspberry with white bold text, in both modes.
   - Icon buttons have no fill until hovered.
-  - The mode toggle looks like a sidebar section link: an icon and its label, with no fill until hovered.
+  - The initials in the top bar are a 36px Cerulean circle, which opens the menu.
+- **Menus and the search results** are floating panels: `--panel`, 12px corners, the floating shadow, and dark mode's edge (decision 8). Their rows are 36 to 40px tall, with `--tint` on the highlighted one.
 - **Table rows** are 44px tall, with `--line` dividers.
 
 ### Charts
@@ -129,19 +131,24 @@ Numbers in tables are right-aligned with tabular figures so they line up.
 - A dropped card slides into place, and the totals count to their new value.
 - The lifted card isn't tilted, and the cards around a dropped one don't animate their move. The tilt confused keyboard moves between columns, and the neighbours' animation briefly drew a card above its column.
 - With the system's reduce-motion setting on, everything changes at once.
-- Switching between light and dark mode changes every color at once, with no transition, whatever the reduce-motion setting.
+- Switching between light and dark mode, by a choice in the menu or when the device switches under System, changes every color at once, with no transition, whatever the reduce-motion setting.
 
 ### Words
 
 Plain business English, short labels, sentence case and no exclamation marks.
 
-- **Buttons:** Add organization, Add contact, Add deal, Log activity, Save, Cancel, Delete, Edit, Mark done, Dark mode, Light mode.
+- **Buttons:** Add organization, Add contact, Add deal, Log activity, Save, Cancel, Delete, Edit, Mark done, Sign in, Sign out.
+- **The menu's theme choices:** Light, Dark, System.
+- **Placeholders:** "Search organizations, contacts and deals".
+- **Who:** "Added by Priya Shah.", "Last changed by Tom Becker.", "Added with the sample data."
 - **Messages:** "Deal added", "Changes saved", "Contact deleted", "Activity logged".
-- **Empty states:** "No activity yet. Log a call, email or note to start the timeline." and "No deals at this stage."
-- **Errors** say what to do: "Enter a value in US dollars", "Pick an organization".
+- **Empty states:** "No activity yet. Log a call, email or note to start the timeline.", "No deals at this stage." and No organizations, contacts or deals match "harbor".
+- **Errors** say what to do: "Enter a value in US dollars", "Pick an organization", "Enter your email", "That email and password don't match an account.", "Your session has ended. Sign in again."
 
 ## Design reference
 
 The shell and dashboard follow mockup A (`docs/mockups/a-dashboard.png`), and the board follows mockup C (`docs/mockups/c-pipeline.png`), inside A's shell. `docs/mockups/` also holds mockup B and the HTML behind each one, with the sample data (`mockup.js`) and brand tokens (`tokens.css`) they share. A's dashboard was chosen because the four figures sit across the top as separate tiles and the revenue chart is the largest thing on the page. C's board was chosen because it looks less busy than the others.
 
 The mockups are all light mode. Dark mode has no mockup: it's the same layouts with the dark tokens, under the rules in Color tokens and decision 8. Wherever the notes on each screen say white, dark mode has black. Those notes are with their areas: the shell's in `shell.md`, the dashboard's in `dashboard.md` and the board's in `pipeline.md`.
+
+The sign-in screen, the top bar, the menu and the search results have no mockup either. They're built from the tokens and the rules in this file, as `auth.md`, `shell.md` and `search.md` describe them.

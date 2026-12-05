@@ -1,6 +1,6 @@
 # Spec: Records
 
-Part of the spec: `docs/spec.md` sums up the whole product, defines its terms and indexes the area files. This file covers what organizations, contacts and deals share: their tables, adding and editing (activities too), deleting, the lists' figures, and the layout of the tables and record pages. Each record's own rules and page are in `organizations.md`, `contacts.md` and `deals.md`, and activities are in `activities.md`.
+Part of the spec: `docs/spec.md` sums up the whole product, defines its terms and indexes the area files. This file covers what organizations, contacts and deals share: their tables, adding and editing (activities too), deleting, the lists' figures, and the layout of the tables and record pages. Each record's own rules and page are in `organizations.md`, `contacts.md` and `deals.md`, activities are in `activities.md`, and who added and changed each record is in `auth.md`. The top bar's search, which finds any record by name, is in `search.md`.
 
 ## Decisions
 
@@ -86,7 +86,7 @@ Both ends follow these.
   - For organizations: contact count, deal count, open deal count and open value.
   - For contacts: organization name, deal count and activity count.
   - For deals: organization and contact names, expected revenue and whether it's late.
-- **Single records** include the counts the delete dialogs need: an organization's contacts and deals, a contact's deals and activities, and a deal's activities and stage changes.
+- **Single records** include the counts the delete dialogs need: an organization's contacts and deals, a contact's deals and activities, and a deal's activities and stage changes. They also include who added them and who last changed them (`auth.md`).
 
 ## Frontend
 
@@ -96,4 +96,4 @@ Both ends follow these.
 ## Screens
 
 - **Tables.** One white panel (black in dark mode) with the search box, the filter and the count above the rows, and the Add button in the page header.
-- **Record pages.** The header with actions, then two columns: details, figures and linked records on the left, and Log activity with the timeline on the right.
+- **Record pages.** The header with actions, and who added and last changed the record under it, then two columns: details, figures and linked records on the left, and Log activity with the timeline on the right.

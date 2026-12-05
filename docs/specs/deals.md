@@ -1,6 +1,6 @@
 # Spec: Deals
 
-Part of the spec: `docs/spec.md` sums up the whole product, defines its terms and indexes the area files. This file covers deals: decisions 3, 4 and 7, stage changes, the deal page, the `deals` and `stage_changes` tables and their API. The Deals table, the deal form and the delete dialog are in `records.md`, the board and moving a card are in `pipeline.md`, and the deal's timeline is in `activities.md`.
+Part of the spec: `docs/spec.md` sums up the whole product, defines its terms and indexes the area files. This file covers deals: decisions 3, 4 and 7, stage changes, the deal page, the `deals` and `stage_changes` tables and their API. The Deals table, the deal form and the delete dialog are in `records.md`, the board and moving a card are in `pipeline.md`, the deal's timeline is in `activities.md`, and who added and changed it is in `auth.md`.
 
 ## Decisions
 
@@ -27,7 +27,7 @@ A deal's stage changes when its card is dragged to another column, or when its s
 
 1. Its probability becomes the new stage's usual probability: New 10%, Qualified 25%, Proposal 50%, Negotiation 75%, Won 100% or Lost 0%. A probability set by hand stays until the stage changes. In the form you can override the new stage's probability before saving, for an open stage only.
 2. Moving to Won or Lost sets the close date to today, unless the form gives another (decision 4).
-3. An entry such as "Moved from Proposal to Negotiation" is added to the deal's timeline, dated now. It also shows in the dashboard's recent activity.
+3. An entry such as "Moved from Proposal to Negotiation" is added to the deal's timeline, dated now, with who moved the deal. It also shows in the dashboard's recent activity.
 4. The deal takes its place in the new column: where it was dropped, or at the top when it was changed in the form.
 
 Dragging a card within its own column only changes its place. It adds no entry.
@@ -36,6 +36,7 @@ Dragging a card within its own column only changes its place. It adds no entry.
 
 - **Deal.**
   - The header shows the name, organization (a link), stage and the Late label when late, with Edit and Delete.
+  - Who added it and who last changed it, under the header (`auth.md`).
   - Figures: value, probability, expected revenue and close date.
   - The main contact, as a link.
   - A row of the six stages showing how far it has come. This is for display only.
@@ -61,6 +62,8 @@ Every table also has `id`, `created_at` and `updated_at`. The indexes and check 
 | probability | integer, required | 0 to 100 |
 | close_date | date, required | expected, or actual once closed |
 | position | integer, required | place in its stage's column, 0 at the top |
+| created_by | text | refers to people; who added it; empty for the sample data |
+| updated_by | text | refers to people; who last changed it (decision 9); empty until someone does |
 
 **stage_changes**
 
@@ -70,17 +73,18 @@ Every table also has `id`, `created_at` and `updated_at`. The indexes and check 
 | from_stage | text, required | |
 | to_stage | text, required | |
 | changed_at | datetime, required | |
+| changed_by | text | refers to people; who moved the deal; empty for the sample data |
 
 ## Backend rules
 
-- **Updating a deal** with a new stage applies the same rules as moving a deal (`pipeline.md`) and puts the deal at the top of its new column. If the request also gives a probability for an open stage, that probability is used. For Won and Lost the probability is always 100 or 0. A close date sent with the new stage is used as it is; without one, Won and Lost take today.
+- **Updating a deal** with a new stage applies the same rules as moving a deal (`pipeline.md`) and puts the deal at the top of its new column. If the request also gives a probability for an open stage, that probability is used. For Won and Lost the probability is always 100 or 0. A close date sent with the new stage is used as it is; without one, Won and Lost take today. The stage change's `changed_by` and the deal's `updated_by` are the person who saved the form.
 - **The main contact** must belong to the deal's organization. A request that breaks this is refused with a clear message.
 
 ## API
 
-Paths are under `/api`. The rest of the API, and its errors, are in `architecture.md`.
+Paths are under `/api`. Every route needs the signed-in person's token. The rest of the API, and its errors, are in `architecture.md`.
 
 | Method and path | What it does |
 |---|---|
 | `GET /deals`, `POST /deals` | All deals; add one |
-| `GET`, `PATCH`, `DELETE /deals/{id}` | One deal, with its organization and main contact |
+| `GET`, `PATCH`, `DELETE /deals/{id}` | One deal, with its organization and main contact, and who added and last changed it |

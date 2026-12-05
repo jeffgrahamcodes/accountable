@@ -51,14 +51,16 @@ Both ends follow these.
 ## Backend rules
 
 - **Moving a deal** (`POST /api/deals/{id}/move`, with the stage and the id of the card it was dropped before, or none for the bottom):
-  1. Apply the stage-change rules in `deals.md` (Stage changes).
+  1. Apply the stage-change rules in `deals.md` (Stage changes). The stage change's `changed_by`, and the moved deal's `updated_by`, are the person who moved it.
   2. Renumber the positions in the columns it left and joined.
 
   Using the next card's id, not a number, keeps this right when the Won and Lost columns hide older cards.
+- **Renumbering** the other cards isn't a change to them (decision 9), so their `updated_by` stays as it was.
+- **Moves at the same time.** On Postgres a move locks the deals in the columns it changes until it's saved, so two people's moves are saved one after the other and positions never repeat or skip. SQLite saves one change at a time anyway.
 
 ## API
 
-Paths are under `/api`. The rest of the API, and its errors, are in `architecture.md`.
+Paths are under `/api`. Every route needs the signed-in person's token. The rest of the API, and its errors, are in `architecture.md`.
 
 | Method and path | What it does |
 |---|---|
@@ -89,4 +91,4 @@ The mockups, and why they were chosen, are in `design.md`.
   - the probability as a thin bar in the stage color, with the percentage beside it
   - the close date, with the Late label when late, and the main contact's initials
 
-**Where they meet:** the app has one shell, so the board uses A's white sidebar. C's sidebar on the page background isn't used, which puts the board 8px further right than in C.
+**Where they meet:** the app has one shell, so the board uses A's white sidebar. C's sidebar on the page background isn't used, which puts the board 8px further right than in C. The top bar (`shell.md`) puts it 64px lower.

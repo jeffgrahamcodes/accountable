@@ -1,6 +1,6 @@
 # Spec: Sample data
 
-Part of the spec: `docs/spec.md` sums up the whole product, defines its terms and indexes the area files. This file covers the sample data, the full-volume data set (decision 5) and the seed that makes them.
+Part of the spec: `docs/spec.md` sums up the whole product, defines its terms and indexes the area files. This file covers the sample data, the full-volume data set (decision 5) the seed that makes them, and when a database gets them.
 
 ## Decisions
 
@@ -8,8 +8,9 @@ Part of the spec: `docs/spec.md` sums up the whole product, defines its terms an
 
 ### Smaller rules
 
-- **The sample data ages.** It's dated relative to the day it's made, so a follow-up due tomorrow is overdue next week. `npm run seed` brings it back to the present. The tests fix today to a known date.
+- **The sample data ages.** It's dated relative to the day it's made, so a follow-up due tomorrow is overdue next week. `npm run seed` brings a local file back to the present. The team's copy on Supabase is never refreshed: it ages, and real work takes its place. The tests fix today to a known date.
 - **The sample data's websites and emails use the reserved `.example` domain,** so no link leads to a real company. All organization and people names are made up.
+- **The sample data has no author** (decision 9). Its records, activities and stage changes have no `created_by`, `updated_by` or `changed_by`. A record page says "Added with the sample data.", and its timeline entries show no name.
 
 ---
 
@@ -17,7 +18,7 @@ Part of the spec: `docs/spec.md` sums up the whole product, defines its terms an
 
 ## Sample data
 
-The salesperson is an account executive at a small B2B software company, selling annual subscriptions and implementation work to mid-sized businesses. Every screen looks alive on first start.
+The salesperson is an account executive at a small B2B software company, selling annual subscriptions and implementation work to mid-sized businesses. A new database, the team's on Supabase or a local file, starts with it, so every screen looks alive on first start.
 
 - **Organizations.** 60, across Manufacturing, Logistics, Healthcare, Financial services, Retail, Education, Professional services, Construction, Hospitality and Nonprofit. Each has a made-up name, a website on `.example`, an industry and short notes for some.
 - **Contacts.** 180, with 1 to 5 at each organization and 6 independent consultants with no organization. 70 are leads, 45 qualified and 65 customers. Customers work at organizations with won deals. Each has an email on `.example`, a phone number and a job title.
@@ -40,4 +41,6 @@ The salesperson is an account executive at a small B2B software company, selling
 
 ## Backend rules
 
-- **Sample data:** `seed(size)` drops the tables, creates them again and fills them, all inside one transaction, so a running app never sees half the data. `size` is `sample` for `npm run seed` and first start, or `full` for the speed test. The data comes from `random.Random(42)` and Faker seeded the same way. The command line is `python -m accountable.seed [--size sample|full] [--db PATH]`.
+- **Sample data.** The data comes from `random.Random(42)` and Faker seeded the same way. It fills a database in two ways:
+  - **First start** on a new database (`running.md`), on Postgres or SQLite: the `sample` size is added in the same transaction as the migrations that built the tables, so a start that fails half-way leaves a new database to try again.
+  - **`seed(size)`**, on SQLite only, drops the local file's tables, builds them again with the migrations and fills them, all inside one transaction, so a running app never sees half the data. `size` is `sample` for `npm run seed`, or `full` for the speed test. The command line is `python -m accountable.seed [--size sample|full] [--db PATH]`. It stops when `DATABASE_URL` points at Postgres, and `seed()` itself refuses a Postgres database, so no way through it reaches the team's data.

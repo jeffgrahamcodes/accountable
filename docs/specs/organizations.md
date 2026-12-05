@@ -1,6 +1,6 @@
 # Spec: Organizations
 
-Part of the spec: `docs/spec.md` sums up the whole product, defines its terms and indexes the area files. This file covers organizations: their rules, their page, their table in the data model and their API. Their table, form and delete dialog are in `records.md`, and their timeline is in `activities.md`.
+Part of the spec: `docs/spec.md` sums up the whole product, defines its terms and indexes the area files. This file covers organizations: their rules, their page, their table in the data model and their API. Their table, form and delete dialog are in `records.md`, their timeline is in `activities.md`, and who added and changed them is in `auth.md`.
 
 ## Decisions
 
@@ -19,6 +19,7 @@ Part of the spec: `docs/spec.md` sums up the whole product, defines its terms an
 
 - **Organization.**
   - The header shows the name, industry and website, with Edit and Delete.
+  - Who added it and who last changed it, under the header (`auth.md`).
   - Figures: open deals, open value, expected revenue and revenue won in the last 12 months.
   - Its notes.
   - Its contacts as a short table, with Add contact.
@@ -41,15 +42,17 @@ Every table also has `id`, `created_at` and `updated_at`. The indexes and check 
 | website | text | |
 | industry | text | |
 | notes | text | |
+| created_by | text | refers to people; who added it; empty for the sample data |
+| updated_by | text | refers to people; who last changed it (decision 9); empty until someone does |
 
 ## API
 
-Paths are under `/api`. The rest of the API, and its errors, are in `architecture.md`.
+Paths are under `/api`. Every route needs the signed-in person's token. The rest of the API, and its errors, are in `architecture.md`.
 
 | Method and path | What it does |
 |---|---|
 | `GET /organizations` | All organizations with their counts and open value |
 | `POST /organizations` | Add one |
-| `GET /organizations/{id}` | One, with its figures, contacts and deals |
+| `GET /organizations/{id}` | One, with its figures, contacts and deals, and who added and last changed it |
 | `PATCH /organizations/{id}` | Edit one |
 | `DELETE /organizations/{id}` | Delete one, or 409 with the deal count |

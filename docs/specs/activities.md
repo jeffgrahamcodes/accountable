@@ -1,6 +1,6 @@
 # Spec: Activities and timelines
 
-Part of the spec: `docs/spec.md` sums up the whole product, defines its terms and indexes the area files. This file covers activities and timelines: logging, editing and marking follow-ups done, what each timeline includes and its order, the `activities` table and their API. The activity form and delete dialog are in `records.md`, stage changes are in `deals.md`, and follow-ups on the dashboard are in `dashboard.md`.
+Part of the spec: `docs/spec.md` sums up the whole product, defines its terms and indexes the area files. This file covers activities and timelines: logging, editing and marking follow-ups done, what each timeline includes and its order, the `activities` table and their API. The activity form and delete dialog are in `records.md`, stage changes are in `deals.md`, follow-ups on the dashboard are in `dashboard.md`, and who logged and changed each one is in `auth.md`.
 
 ## Decisions
 
@@ -17,12 +17,13 @@ Part of the spec: `docs/spec.md` sums up the whole product, defines its terms an
 ## Activities and timelines
 
 - **Logging.** Contact and deal pages have a Log activity box above the timeline. It has a type (Note, Call or Email), a description, a date and time that defaults to now, and an optional follow-up date. Until the date and time is changed by hand, it keeps up with the clock, and the activity is saved at the moment Log activity is pressed, to the second, so it sorts above a stage change made just before.
-- **Editing and deleting.** Each activity in a timeline has Edit and Delete. Editing can change everything except the record it belongs to.
+- **Editing and deleting.** Each activity in a timeline has Edit and Delete. Editing can change everything except the record it belongs to and who logged it.
 - **Done.** A follow-up has a checkbox to mark it done, both in timelines and on the dashboard. Unchecking it in a timeline makes it a follow-up again. Either way the screen changes at once, and goes back if the save fails.
 - **Order.** Timelines show entries newest first by their date and time, and show every entry, with no paging.
 - **What an entry shows.**
-  - An activity shows its type icon, description and time. If it has a follow-up, it shows the follow-up date, marked overdue, due or done.
-  - A stage change shows "Moved from X to Y" with the two stage colors, and its time.
+  - An activity shows its type icon, description, time and who logged it. If it has a follow-up, it shows the follow-up date, marked overdue, due or done.
+  - A stage change shows "Moved from X to Y" with the two stage colors, its time and who moved the deal.
+  - An entry from the sample data shows no name (decision 9).
 - **What each timeline includes.**
   - A deal's timeline has its own activities and stage changes.
   - A contact's timeline has their own activities, plus the activities and stage changes of the deals they're the main contact for.
@@ -55,14 +56,16 @@ Every table also has `id`, `created_at` and `updated_at`. The indexes and check 
 | occurred_at | datetime, required | |
 | follow_up_date | date | |
 | done | boolean, required | false by default |
+| created_by | text | refers to people; who added it; empty for the sample data |
+| updated_by | text | refers to people; who last changed it (decision 9); empty until someone does |
 
 ## Backend rules
 
-- **Timelines** merge activities and stage changes into one list, newest first. Each entry carries the record it's on.
+- **Timelines** merge activities and stage changes into one list, newest first. Each entry carries the record it's on, and the name of who logged it or moved the deal (`auth.md`).
 
 ## API
 
-Paths are under `/api`. The rest of the API, and its errors, are in `architecture.md`.
+Paths are under `/api`. Every route needs the signed-in person's token. The rest of the API, and its errors, are in `architecture.md`.
 
 | Method and path | What it does |
 |---|---|
