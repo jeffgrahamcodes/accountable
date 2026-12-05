@@ -26,7 +26,7 @@
   z-index: 60;
   background: var(--panel);
   border-radius: var(--radius-card);
-  box-shadow: 0 10px 30px rgba(7, 59, 76, 0.18);
+  box-shadow: var(--shadow-popover);
   overflow: hidden;
 }
 .command {

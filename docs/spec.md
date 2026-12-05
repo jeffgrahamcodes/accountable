@@ -783,7 +783,7 @@ Each test gets a fresh database file in a temporary folder, and today fixed at T
 | `lib/meta.test.tsx` | The stages and statuses from the server, and the fallbacks before it answers |
 | `lib/validation.test.ts` | Money typed into the value field, emails, websites and optional text |
 | `lib/motion.test.ts` | Following the system's reduce-motion setting |
-| `lib/theme.test.ts` | Reading and saving the mode, light when nothing or something unknown is saved or storage fails, and setting the page's mode |
+| `lib/theme.test.ts` | Reading the page's mode, switching it, saving the choice, and carrying on when storage fails |
 | `styles/tokens.test.ts` | Every token has a light and a dark value; the text tokens meet their contrast in both modes; no other file under `src/` names a color |
 | `api/client.test.ts` | JSON requests and replies, error messages, and the server-down flag |
 | `api/queryClient.test.ts` | What a change marks stale, and no retries on an error reply |
@@ -797,7 +797,7 @@ Each test gets a fresh database file in a temporary folder, and today fixed at T
 | `components/DeleteDialog.test.tsx` | Each record's wording with real counts, zero counts left out, Close only when blocked, and focus |
 | `components/Timeline.test.tsx` | Loading and empty states, editing and deleting an activity, and the done checkbox changing at once and going back on failure |
 | `components/Sidebar.test.tsx` | The five sections in order, with the current one marked |
-| `components/ThemeToggle.test.tsx` | Its label and icon in each mode, and switching and saving the mode |
+| `components/ThemeToggle.test.tsx` | Its label in each mode, and switching |
 | `components/chips.test.tsx` and the other small components | Stage, status and Late labels, the stage progress, money, dates and times, counting figures, figure tiles and page headers |
 | `pages/Organizations.test.tsx`, `pages/Contacts.test.tsx`, `pages/Deals.test.tsx` | Each table's columns, links, filters, search and sort, and adding, editing and deleting from it |
 | `pages/OrganizationPage.test.tsx`, `pages/ContactPage.test.tsx`, `pages/DealPage.test.tsx` | Each record page's header, figures, details, short tables and timeline, and its add, edit, delete and Log activity |
@@ -823,7 +823,7 @@ They start their own servers on ports 8100 and 5180 with their own database (`tm
 | `timelines.spec.ts` | A logged follow-up in the timeline and on the dashboard, marking it done, a stage change in every rolled-up timeline and recent activity, editing and deleting an activity |
 | `dashboard.spec.ts` | The figures against `/api/dashboard`, a deal won and an overdue follow-up changing them, the charts, the hover, and the open pipeline's link |
 | `pages.spec.ts` | Every section and a record page of each kind, with a clean console and the brand fonts in use |
-| `theme.spec.ts` | Light by default; the toggle switching the page's colors; the choice kept after a reload and on another page; no flash of light mode on load; every section, a dialog and a message in dark mode, with a clean console |
+| `theme.spec.ts` | Light by default, and light when an unknown value is saved; the toggle switching the page's colors, all at once; the choice kept after a reload and on another page; no flash of light mode on load; every section, a dialog and a message in dark mode, with a clean console |
 | `speed.spec.ts` | The speed targets at full volume, measured inside the page |
 
 ### Checks by eye

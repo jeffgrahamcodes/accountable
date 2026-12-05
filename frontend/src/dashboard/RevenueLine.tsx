@@ -29,7 +29,7 @@ interface Point {
   partial: number | null;
 }
 
-const AXIS = { fontSize: 12, fill: '#456C79', fontFamily: 'Instrument Sans, system-ui, sans-serif' };
+const AXIS = { fontSize: 12, fill: 'var(--ink-muted)', fontFamily: 'Instrument Sans, system-ui, sans-serif' };
 
 function RevenueTip({ active, payload }: TooltipContentProps<ValueType, NameType>) {
   if (!active || !payload?.length) return null;
@@ -61,31 +61,35 @@ export function RevenueLine({ months }: { months: Month[] }) {
   const complete = data.slice(0, last);
   const best = complete.reduce((top, p) => (p.revenue > top.revenue ? p : top), complete[0] ?? data[0]);
   const current = data[last];
-  const dot = { r: 4.5, fill: '#06D6A0', stroke: '#fff', strokeWidth: 2 };
+  const dot = { r: 4.5, fill: 'var(--primary)', stroke: 'var(--panel)', strokeWidth: 2 };
 
   return (
     <div className={styles.revenueChart} data-testid="revenue-chart">
       <ResponsiveContainer width="100%" height={CHART_HEIGHT} initialDimension={{ width: 720, height: CHART_HEIGHT }}>
         <ComposedChart data={data} margin={{ top: 22, right: 12, bottom: 0, left: 0 }}>
-          <CartesianGrid vertical={false} stroke="#E3EAEC" />
+          <CartesianGrid vertical={false} stroke="var(--line)" />
           {/* The months sit 8px in from the ends of the grid lines, with their labels 22px below the base. */}
           <XAxis
             dataKey="label"
             tick={AXIS}
             tickLine={false}
-            axisLine={{ stroke: '#C9D5D9' }}
+            axisLine={{ stroke: 'var(--axis)' }}
             interval={0}
             height={28}
             tickMargin={8}
             padding={{ left: 8, right: 8 }}
           />
           <YAxis tick={AXIS} tickFormatter={moneyShort} tickLine={false} axisLine={false} width={46} tickMargin={4} />
-          <Tooltip content={RevenueTip} cursor={{ stroke: '#6A8994', strokeWidth: 1 }} isAnimationActive={false} />
+          <Tooltip
+            content={RevenueTip}
+            cursor={{ stroke: 'var(--ink-faint)', strokeWidth: 1 }}
+            isAnimationActive={false}
+          />
           <Area
             dataKey="revenue"
             type="linear"
             stroke="none"
-            fill="#06D6A0"
+            fill="var(--primary)"
             fillOpacity={0.12}
             activeDot={false}
             isAnimationActive={!reduced}
@@ -94,7 +98,7 @@ export function RevenueLine({ months }: { months: Month[] }) {
           <Line
             dataKey="solid"
             type="linear"
-            stroke="#06D6A0"
+            stroke="var(--primary)"
             strokeWidth={2.5}
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -106,7 +110,7 @@ export function RevenueLine({ months }: { months: Month[] }) {
           <Line
             dataKey="partial"
             type="linear"
-            stroke="#06D6A0"
+            stroke="var(--primary)"
             strokeWidth={2.5}
             // Round caps lengthen each 3px dash, so the month reads as dashed, not dotted.
             strokeLinecap="round"
@@ -126,7 +130,7 @@ export function RevenueLine({ months }: { months: Month[] }) {
                 value: money(best.revenue),
                 position: 'top',
                 offset: 10,
-                fill: '#073B4C',
+                fill: 'var(--ink)',
                 fontSize: 12,
                 fontFamily: 'JetBrains Mono, monospace',
                 fontWeight: 500,
@@ -143,7 +147,7 @@ export function RevenueLine({ months }: { months: Month[] }) {
                   x={(viewBox?.x ?? 0) - 6}
                   y={(viewBox?.y ?? 0) + 26}
                   textAnchor="end"
-                  fill="#456C79"
+                  fill="var(--ink-muted)"
                   fontSize={12}
                 >
                   {money(current.revenue)} so far

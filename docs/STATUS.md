@@ -119,3 +119,27 @@ Not tested here: the one command on Windows and Linux. The scripts are written f
   - On CI, Playwright also writes an HTML report, which the job uploads if it fails.
   - It has no secrets. Its shell steps were replayed locally in a fresh clone with `CI=true` and UTC, and passed. It hasn't run on GitHub yet.
 - **Improving the harness.** `docs/IMPROVE.md` is a short routine for Deploy, after the review fixes and before the merge: learn from what went wrong on the change and fold it back into AGENTS.md, docs/REVIEW.md or the checks. `AGENTS.md` points to it.
+
+## Dark mode: built
+
+`docs/changes/dark-mode/plan.md` is implemented on the `dark-mode` branch, Phases 0 to 5. `npm run check` passes: 147 backend tests, 391 frontend tests and 47 end-to-end tests.
+
+- Phase 0, a light baseline: done. A temporary Playwright spec recorded every page, the sidebar above the toggle, a dialog with its picker open, a delete dialog and a chart tooltip. The three spec test rows now match the plan.
+- Phase 1, every color in tokens: done. About 35 raw colors moved into `tokens.css`, and text and icons on bright fills use `--midnight` or `--white` instead of `--ink`. Light mode matched the baseline to the pixel.
+- Phase 2, the dark values: done. The `:root[data-theme='dark']` set holds the spec's values. `styles/tokens.test.ts` checks every contrast pair in both modes and fails if any file under `src/` outside `tokens.css` names a color.
+- Phase 3, the toggle: done. `lib/theme.ts`, ThemeToggle at the bottom of the sidebar, and a few lines in `index.html` that set the saved mode before the app loads.
+- Phase 4, end-to-end: done. `e2e/theme.spec.ts` has 6 tests. Removing the transition rule or the `index.html` script makes the matching test fail.
+- Phase 5, by eye and screenshots: done. Every section, dialog, picker, tooltip, success and error message, a dragged card and a 1280 by 720 window, in both modes, with a clean console. The baseline matched again, and the temporary spec and its snapshots are deleted. `dashboard-light`, `dashboard-dark`, `pipeline-light` and `pipeline-dark` are in `docs/changes/dark-mode/`, taken at 1440 by 900 from a throwaway database with today frozen at December 3, 2026, 3:00 PM.
+
+### Decided during the build
+
+- **The pixel comparison had one flake.** About one run in three, 9 pixels at the ends of the won/lost chart's gridlines shift by a fraction of a pixel. The chart's width settles a little differently between runs. It's the same in both modes and isn't a color change.
+- **`tokens.test.ts` reads the files from disk,** because Vitest hands CSS imports over empty, even with `?raw`.
+- **Messages get `--panel` as their background directly,** next to the existing overrides on Sonner's toasts, instead of through Sonner's own color variables.
+- **Light mode's `color-scheme`** moved from `global.css` to `tokens.css`, beside dark mode's.
+- **The sidebar is a full-height column,** so the toggle stays at the bottom of the window. Nothing above the toggle moved.
+
+### Left for the person checking it
+
+- Look at dark mode in a real Chrome window. The scrollbars and the date picker's pop-up calendar don't appear in headless screenshots.
+- Compare Negotiation's dark blue with New's Cerulean on the board and in the funnel. They're further apart than they look in small screenshots, but both are blue.

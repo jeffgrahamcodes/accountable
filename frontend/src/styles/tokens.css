@@ -1,7 +1,10 @@
-/* Brand tokens (spec.md, Visual design), copied from docs/mockups/tokens.css.
-   The fonts are bundled with Fontsource in main.tsx, so they work offline. */
+/* Brand tokens (spec.md, Visual design): every color in the app is here, and no
+   other file names one. The fonts are bundled with Fontsource in main.tsx, so
+   they work offline. */
 
 :root {
+  color-scheme: light;
+
   --bg: #f0f4f5;
   --panel: #ffffff;
   --ink: #073b4c;
@@ -9,14 +12,20 @@
   --ink-faint: #6a8994;
   --line: #e3eaec;
   --tint: #f5f8f9;
+  --axis: #c9d5d9;
 
   --primary: #06d6a0;
+  --primary-hover: #05c793;
   --secondary: #ffc145;
   --tertiary: #f78c6b;
   --info: #118ab2;
   --alert: #ef476f;
+  --alert-hover: #e0365f;
   --mist: #cdd8db;
+
+  /* Text and icons on a bright fill. Never --ink, which turns light in dark mode. */
   --midnight: #073b4c;
+  --white: #ffffff;
 
   --primary-text: #037c5d;
   --secondary-text: #8a6825;
@@ -24,35 +33,81 @@
   --info-text: #0f7799;
   --alert-text: #c43a5b;
 
-  --sans: 'Instrument Sans', system-ui, sans-serif;
-  --serif: 'Instrument Serif', Georgia, serif;
-  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --overlay: rgba(7, 59, 76, 0.28);
 
   --shadow: 0 1px 2px rgba(7, 59, 76, 0.04), 0 2px 12px rgba(7, 59, 76, 0.05);
   --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.06), 0 1px 6px rgba(7, 59, 76, 0.04);
+  --shadow-hover: 0 2px 10px rgba(7, 59, 76, 0.1);
   --shadow-lift: 0 14px 32px rgba(7, 59, 76, 0.2), 0 2px 6px rgba(7, 59, 76, 0.1);
+  /* Floating surfaces: chart tooltips and messages, pickers, dialogs. */
+  --shadow-tip: 0 6px 20px rgba(7, 59, 76, 0.16);
+  --shadow-popover: 0 10px 30px rgba(7, 59, 76, 0.18);
+  --shadow-dialog: 0 24px 60px rgba(7, 59, 76, 0.24);
 
   /* Stage colors (spec decision 1) and their text on the fill. */
   --stage-new: var(--info);
-  --stage-new-ink: #fff;
+  --stage-new-ink: var(--white);
   --stage-qualified: var(--secondary);
-  --stage-qualified-ink: var(--ink);
+  --stage-qualified-ink: var(--midnight);
   --stage-proposal: var(--tertiary);
-  --stage-proposal-ink: var(--ink);
+  --stage-proposal-ink: var(--midnight);
   --stage-negotiation: var(--midnight);
-  --stage-negotiation-ink: #fff;
+  --stage-negotiation-ink: var(--white);
   --stage-won: var(--primary);
-  --stage-won-ink: var(--ink);
+  --stage-won-ink: var(--midnight);
   --stage-lost: var(--mist);
-  --stage-lost-ink: var(--ink);
+  --stage-lost-ink: var(--midnight);
 
-  /* Contact statuses warm up from Coral to Sea Green. */
+  /* Contact statuses warm up from Coral to Sea Green, each with Midnight text. */
   --status-lead: var(--tertiary);
   --status-qualified: var(--secondary);
   --status-customer: var(--primary);
+
+  --sans: 'Instrument Sans', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --radius-panel: 16px;
   --radius-card: 12px;
   --radius-control: 10px;
   --motion: 180ms;
+}
+
+/* Dark mode: the brand's #04232E page with black panels, and Sea Mist ink.
+   Only what differs from light mode is here. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #04232e;
+  --panel: #000000;
+  --ink: #cdd8db;
+  --ink-muted: #7f9ca6;
+  --ink-faint: #557481;
+  --line: #1a3b47;
+  --tint: #0a2f3b;
+  --axis: #2c4f5b;
+  --mist: #44555b;
+
+  /* The bright colors are too dark or too bright for small text on black, so text gets lighter tints. */
+  --primary-text: #4fe3bb;
+  --secondary-text: #ffd27a;
+  --tertiary-text: #faa88e;
+  --info-text: #5cbedf;
+  --alert-text: #f57e9a;
+
+  /* The page color hides the black panels behind a dialog, so the black dialog stands out (decision 8). */
+  --overlay: rgba(4, 35, 46, 0.8);
+
+  /* Shadows barely show on black, so floating surfaces get a 1px edge as well (decision 8). */
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 12px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 6px rgba(0, 0, 0, 0.3);
+  --shadow-hover: 0 2px 10px rgba(0, 0, 0, 0.5);
+  --shadow-lift: 0 14px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-tip: 0 0 0 1px var(--line), 0 6px 20px rgba(0, 0, 0, 0.5);
+  --shadow-popover: 0 0 0 1px var(--line), 0 10px 30px rgba(0, 0, 0, 0.5);
+  --shadow-dialog: 0 24px 60px rgba(0, 0, 0, 0.5);
+
+  /* Decision 1: Midnight would vanish on the dark page and Sea Mist would outshine Won. */
+  --stage-negotiation: #2a6f87;
+  --stage-lost-ink: var(--ink);
 }

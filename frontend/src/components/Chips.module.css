@@ -36,15 +36,15 @@
 
 .lead {
   background: var(--status-lead);
-  color: var(--ink);
+  color: var(--midnight);
 }
 .statusQualified {
   background: var(--status-qualified);
-  color: var(--ink);
+  color: var(--midnight);
 }
 .customer {
   background: var(--status-customer);
-  color: var(--ink);
+  color: var(--midnight);
 }
 
 .dotted {
@@ -87,7 +87,7 @@
   padding: 0 7px;
   border-radius: 999px;
   background: var(--alert);
-  color: #fff;
+  color: var(--white);
   font-family: var(--sans);
   font-size: 11px;
   font-weight: 700;

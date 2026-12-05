@@ -1,11 +1,18 @@
-/* Testing Library matchers, and the browser features jsdom lacks that cmdk,
-   Radix and the virtual table need. */
+/* Testing Library matchers, the browser features jsdom lacks that cmdk, Radix
+   and the virtual table need, and a fresh light mode for every test. */
 
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  const root = document.documentElement;
+  root.removeAttribute('data-theme');
+  root.removeAttribute('data-theme-switching');
+  root.style.removeProperty('color-scheme');
+});
 
 class ResizeObserverStub {
   observe() {}

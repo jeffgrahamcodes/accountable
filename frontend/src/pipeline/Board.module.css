@@ -147,7 +147,7 @@
   transition: box-shadow var(--motion);
 }
 .slot:hover .card {
-  box-shadow: 0 2px 10px rgba(7, 59, 76, 0.1);
+  box-shadow: var(--shadow-hover);
 }
 .lifted {
   box-shadow: var(--shadow-lift);

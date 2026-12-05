@@ -7,9 +7,6 @@ html,
 body {
   margin: 0;
 }
-html {
-  color-scheme: light;
-}
 body {
   font-family: var(--sans);
   font-size: 14px;
@@ -90,11 +87,11 @@ textarea {
 }
 .btn-primary {
   background: var(--primary);
-  color: var(--ink);
+  color: var(--midnight);
 }
 .btn-primary:hover {
-  background: #05c793;
-  color: var(--ink);
+  background: var(--primary-hover);
+  color: var(--midnight);
 }
 .btn-secondary {
   background: var(--tint);
@@ -106,12 +103,12 @@ textarea {
 }
 .btn-danger {
   background: var(--alert);
-  color: #fff;
+  color: var(--white);
   font-weight: 700;
 }
 .btn-danger:hover {
-  background: #e0365f;
-  color: #fff;
+  background: var(--alert-hover);
+  color: var(--white);
 }
 .btn:disabled {
   opacity: 0.55;
@@ -237,6 +234,7 @@ select.input {
 .check[data-state='checked'] {
   background: var(--primary);
   border-color: var(--primary);
+  color: var(--midnight);
 }
 .check svg {
   width: 12px;
@@ -249,8 +247,16 @@ select.input {
   font-family: var(--sans) !important;
   border-radius: var(--radius-card) !important;
   border: 0 !important;
-  box-shadow: 0 6px 20px rgba(7, 59, 76, 0.16) !important;
+  background: var(--panel) !important;
+  box-shadow: var(--shadow-tip) !important;
   color: var(--ink) !important;
+}
+
+/* A switch between light and dark mode changes every color at once (lib/theme.ts). */
+[data-theme-switching] *,
+[data-theme-switching] *::before,
+[data-theme-switching] *::after {
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

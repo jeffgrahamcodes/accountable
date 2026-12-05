@@ -2,9 +2,13 @@
   background: var(--panel);
   padding: 28px 16px;
 }
+/* A column the height of the window, so the mode toggle sits at its bottom. */
 .inner {
   position: sticky;
   top: 28px;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 56px);
 }
 .brand {
   display: flex;
@@ -62,4 +66,12 @@
 }
 .active svg {
   color: var(--primary-text);
+}
+.toggle {
+  width: 100%;
+  margin: auto 0 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
 }

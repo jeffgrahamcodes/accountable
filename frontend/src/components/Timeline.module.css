@@ -107,11 +107,11 @@
 }
 .overdue .state {
   background: var(--alert);
-  color: #fff;
+  color: var(--white);
 }
 .due .state {
   background: var(--secondary);
-  color: var(--ink);
+  color: var(--midnight);
 }
 .done {
   color: var(--ink-faint);

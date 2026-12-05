@@ -15,4 +15,15 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Deals' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current');
   });
+
+  it('ends with the mode toggle, after the sections', () => {
+    render(
+      <MemoryRouter>
+        <Sidebar />
+      </MemoryRouter>,
+    );
+    const toggle = screen.getByRole('button', { name: 'Dark mode' });
+    const sections = screen.getByRole('navigation', { name: 'Sections' });
+    expect(sections.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
