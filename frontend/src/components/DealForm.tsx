@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ChevronDown } from 'lucide-react';
 import { useMemo } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -138,18 +139,21 @@ export function DealForm({ deal, defaults, onClose, onSaved }: Props) {
         </Field>
         <OrganizationAndContactFields form={form} deal={deal} />
         <Field id="deal-stage" label="Stage" required error={errors.stage?.message}>
-          <select
-            id="deal-stage"
-            className="input"
-            value={stage}
-            onChange={(e) => pickStage(e.target.value as StageKey)}
-          >
-            {stages.list.map((s) => (
-              <option key={s.key} value={s.key}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+          <div className="select">
+            <select
+              id="deal-stage"
+              className="input"
+              value={stage}
+              onChange={(e) => pickStage(e.target.value as StageKey)}
+            >
+              {stages.list.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden="true" />
+          </div>
         </Field>
         <Field id="deal-value" label="Value" required error={errors.value?.message}>
           <input

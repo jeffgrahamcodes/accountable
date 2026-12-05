@@ -139,6 +139,10 @@ Not tested here: the one command on Windows and Linux. The scripts are written f
 - **Light mode's `color-scheme`** moved from `global.css` to `tokens.css`, beside dark mode's.
 - **The sidebar is a full-height column,** so the toggle stays at the bottom of the window. Nothing above the toggle moved.
 
+### Review fixes
+
+- **The Stage dropdown's arrow followed light mode only.** It was an inline SVG background with `#456C79` written as `%23456C79`, which the no-raw-color check missed. It's now Lucide's ChevronDown in `--ink-muted`, beside the select in a `.select` wrapper, and the check also finds `%23` colors. In dark mode the arrow is now `#7F9CA6`. In light mode the arrow's pixels are unchanged, and only 13 pixels on the select's rounded corners differ, by 1 in one color channel.
+
 ### Left for the person checking it
 
 - Look at dark mode in a real Chrome window. The scrollbars and the date picker's pop-up calendar don't appear in headless screenshots.

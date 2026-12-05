@@ -122,7 +122,8 @@ const SOURCES = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
   .map((file) => file.split(path.sep).join('/'))
   .filter((file) => /\.(css|tsx?)$/.test(file) && !/\.test\.tsx?$/.test(file) && file !== 'styles/tokens.css')
   .sort();
-const RAW_COLOR = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i;
+// %23 is # in a data URI, such as an inline SVG.
+const RAW_COLOR = /(?:#|%23)[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i;
 const NAMED_COLOR_IN_CODE = /['"](?:white|black)['"]/;
 const NAMED_COLOR_IN_CSS = /:\s*[^;{}]*(?<![\w-])(?:white|black)(?![\w-])[^;{}]*;/;
 
@@ -147,6 +148,9 @@ describe('colors in one place', () => {
     expect(namesAColor('x.css', '  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);')).toBe(true);
     expect(namesAColor('x.css', '  color: white;')).toBe(true);
     expect(namesAColor('x.tsx', `<rect fill="white" />`)).toBe(true);
+    expect(namesAColor('x.css', `  background-image: url("data:image/svg+xml,%3Csvg stroke='%23456C79'%3E");`)).toBe(
+      true,
+    );
     expect(namesAColor('x.css', '  white-space: nowrap;')).toBe(false);
     expect(namesAColor('x.css', '  color: var(--white);')).toBe(false);
   });
