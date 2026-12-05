@@ -1,6 +1,10 @@
-# Prettier formats the app's own code: the frontend, the end-to-end tests and the scripts.
+# Prettier formats the app's own code: the frontend, the end-to-end tests, the
+# scripts and Claude Code's hook scripts.
 /*
 !/frontend/
 !/e2e/
 !/scripts/
 !/eslint.config.js
+!/.claude/
+/.claude/*
+!/.claude/hooks/

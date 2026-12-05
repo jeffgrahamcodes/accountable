@@ -25,6 +25,11 @@ Code checks:
 4. gitleaks for secrets, over the git history and the working tree
 5. At least 80% unit test coverage for the backend (pytest-cov) and the frontend (Vitest's v8 coverage)
 
+Hooks:
+
+- A git pre-commit hook, run by lefthook (`lefthook.yml`), formats the staged files, then runs lint, types and gitleaks, without the tests
+- Claude Code hooks (`.claude/settings.json`, scripts in `.claude/hooks/`) run `npm run check:quick` when Claude finishes a turn, and block any edit to `.env`
+
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 
 Testing will cover:

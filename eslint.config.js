@@ -28,7 +28,7 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['*.js', 'scripts/**', 'e2e/**', 'frontend/vite.config.ts'],
+    files: ['*.js', 'scripts/**', '.claude/hooks/**', 'e2e/**', 'frontend/vite.config.ts'],
     languageOptions: { globals: globals.node },
   },
   // Last, so Prettier alone decides formatting.

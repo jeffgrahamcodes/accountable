@@ -22,6 +22,7 @@ Other commands:
 - `npm run seed` replaces all the data with fresh sample data. It works while the app is running; refresh the browser to see it. Run it after updating the app too, because it rebuilds the tables.
 - `npm test` runs the backend, frontend and end-to-end tests, and fails if unit test coverage is under 80%. The tests use their own ports (8100 and 5180) and their own database (`tmp/e2e.db`), so they never touch your data and work while `npm run dev` is running.
 - `npm run check` runs the code checks and then `npm test`; `npm run check:quick` skips the end-to-end tests. `npm run format` fixes the formatting.
+- `git commit` runs a pre-commit hook, installed along with the packages, that formats the staged files and then runs lint, types and gitleaks on them.
 
 If a port is taken (8000 or 5173), the server stops and says which port. Close whatever is using it and run `npm run dev` again.
 
@@ -107,3 +108,8 @@ Not tested here: the one command on Windows and Linux. The scripts are written f
   - Frontend unit tests went from 76 to 374, and coverage from 46% to about 97% of statements. The backend has 147 tests at 95% coverage.
 - **Versions.** ESLint stays on 9, because eslint-plugin-jsx-a11y doesn't support 10 yet. typescript-eslint doesn't run on TypeScript 7, which has no JavaScript API, so npm installs TypeScript 6 at the root for it, as its peer dependency. tsc still runs TypeScript 7 from `frontend/`.
 - **One ESLint warning remains**: react-hooks/incompatible-library on TanStack Table's `useReactTable`. It's about React Compiler, which this app doesn't use, and it's a warning, so the check passes.
+- **Hooks.**
+  - A lefthook pre-commit hook (`lefthook.yml`) formats the staged files and stages the result, then runs ESLint, ruff check, tsc, ty and gitleaks. It skips the tests, so a commit takes 1 to 2 seconds. Only the staged part of a partly staged file is formatted and committed.
+  - In Claude Code, a Stop hook (`.claude/hooks/check-on-stop.mjs`) runs `npm run check:quick`, about 25 seconds, when Claude finishes a turn. A failure goes back to Claude once; at the next stop it lets Claude stop and tells the user if the check still fails.
+  - A PreToolUse hook (`.claude/hooks/protect-env.mjs`) blocks Claude's edits to any `.env` file, and any shell command that names one.
+  - All three were tested with deliberate failures in a throwaway clone, and the `.env` guard live in a session.

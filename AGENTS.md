@@ -29,6 +29,12 @@ It runs, in turn and carrying on after a failure, then prints a PASS or FAIL sum
 
 `npm run check:quick` runs the same without the end-to-end tests. `npm run format` fixes the formatting.
 
+Hooks run some of this for you:
+
+- A git pre-commit hook (lefthook, `lefthook.yml`, installed by `npm install`) formats the staged files and stages the result, then runs ESLint, ruff check, tsc, ty and gitleaks. It skips the tests.
+- In Claude Code, a Stop hook runs `npm run check:quick` when you finish a turn and sends any failure back to you. It blocks only once, so if something still fails, say so in your reply.
+- In Claude Code, a PreToolUse hook blocks any edit to `.env`, and any shell command that names it. Ask the user to make the change.
+
 ## Tests
 
 `npm test` runs every test and exits 1 if any fail, or if unit test coverage is under 80%.

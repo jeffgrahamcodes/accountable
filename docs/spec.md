@@ -287,6 +287,8 @@ The salesperson is an account executive at a small B2B software company, selling
 - **`npm run seed`** replaces all the data with fresh sample data, without asking. It works while the app is running, and the next refresh shows the new data.
 - **`npm test`** runs every test and fails if any test fails, or if unit test coverage is under 80%. The tests use their own ports and database file and never touch yours, so they work while `npm run dev` is running.
 - **`npm run check`** runs the code checks (Prettier, ESLint, tsc, ruff, ty, a complexity limit of 15 per function and gitleaks), then `npm test`, and fails if any fails. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting.
+- **Committing** runs a pre-commit hook, installed with the packages, that formats the staged files and stages the result, then runs ESLint, ruff check, tsc, ty and gitleaks. It leaves the tests to `npm run check`, so it takes a second or two.
+- **Claude Code** runs `npm run check:quick` when it finishes a turn and gets one chance to fix a failure. It can't edit `.env`.
 - **No internet** is needed once the app is installed.
 
 ## Quality
@@ -332,6 +334,8 @@ scripts/steps.mjs       runs commands in turn and prints a PASS or FAIL summary
 scripts/test.mjs        npm test: the three test suites
 scripts/check.mjs       npm run check: the code checks, then the test suites
 eslint.config.js, .prettierrc.json, .gitleaks.toml  the frontend lint and format rules, and the secrets scan
+lefthook.yml            the git pre-commit hook
+.claude/hooks/          Claude Code's hooks: check:quick when a turn ends, and the .env guard
 backend/accountable/    the FastAPI app: database, rules, API, sample data
 backend/tests/          pytest
 frontend/               the React app, with its Vitest tests beside the code
@@ -706,7 +710,7 @@ The shell and dashboard follow mockup A (`docs/mockups/a-dashboard.png`), and th
 - **Every input is checked** by Pydantic, and every database statement is built by SQLAlchemy Core, never from strings.
 - **Shown text is escaped** by React, and no stored text is ever rendered as HTML.
 - **Website links** are only `http` or `https`, and they open with `rel="noopener noreferrer"`. Email addresses are encoded into their mailto links, so an address can't add fields such as `cc` or `subject`.
-- **No secrets.** Accountable has no secrets or keys. `npm run check` scans the git history and the working tree with gitleaks; only the git-ignored `.env` may hold secrets.
+- **No secrets.** Accountable has no secrets or keys. `npm run check` scans the git history and the working tree with gitleaks, and the pre-commit hook scans each commit's staged changes; only the git-ignored `.env` may hold secrets. Claude Code's hooks stop it from editing `.env`.
 
 ## Testing
 

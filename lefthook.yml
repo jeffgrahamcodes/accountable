@@ -1,0 +1,45 @@
+# Git hooks. npm install installs them (lefthook's postinstall).
+#
+# pre-commit formats the staged files and stages the result, then runs lint,
+# types and gitleaks. It leaves the tests to npm run check, so it stays quick.
+
+# Standard globs, so frontend/** also matches files directly in frontend/.
+glob_matcher: doublestar
+
+pre-commit:
+  piped: true # Format first, and stop there if formatting fails.
+  jobs:
+    - name: format
+      group:
+        piped: true
+        jobs:
+          - name: prettier
+            run: npx prettier --write --ignore-unknown {staged_files}
+            stage_fixed: true
+          - name: ruff format
+            glob: 'backend/**/*.py'
+            run: uv run ruff format {staged_files}
+            stage_fixed: true
+
+    - name: lint, types and secrets
+      group:
+        parallel: true
+        jobs:
+          - name: eslint
+            glob: '**/*.{js,mjs,ts,tsx}'
+            run: npx eslint --no-warn-ignored {staged_files}
+          - name: ruff check
+            glob: 'backend/**/*.py'
+            run: uv run ruff check {staged_files}
+          # Types cross files, so these check the whole project when any of it is staged.
+          - name: tsc
+            glob: 'frontend/**/*.{ts,tsx,json}'
+            run: npm run typecheck -w frontend
+          - name: ty
+            glob: '{backend/**/*.py,pyproject.toml}'
+            run: uv run ty check backend
+          # The staged changes, with gitleaks' default rules, so a force-added .env is caught.
+          - name: gitleaks
+            run: gitleaks git --pre-commit --staged --no-banner --redact .
+            env:
+              GITLEAKS_CONFIG_TOML: "[extend]\nuseDefault = true"
