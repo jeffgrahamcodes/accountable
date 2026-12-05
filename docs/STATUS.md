@@ -118,3 +118,4 @@ Not tested here: the one command on Windows and Linux. The scripts are written f
   - Then it sets up Node 24 and uv (setup-uv pinned to v10.4.2, which installs the latest uv) and runs `npm run check` with the runner's Google Chrome.
   - On CI, Playwright also writes an HTML report, which the job uploads if it fails.
   - It has no secrets. Its shell steps were replayed locally in a fresh clone with `CI=true` and UTC, and passed. It hasn't run on GitHub yet.
+- **Improving the harness.** `docs/IMPROVE.md` is a short routine for Deploy, after the review fixes and before the merge: learn from what went wrong on the change and fold it back into AGENTS.md, docs/REVIEW.md or the checks. `AGENTS.md` points to it.
