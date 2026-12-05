@@ -57,6 +57,6 @@ Paths are under `/api`. Every route needs the signed-in person's token. The rest
 - **The box** is 400px wide and 40px tall, styled like the other inputs, with Lucide's Search icon in `--ink-muted` at its left.
 - **The results** sit in a floating panel under the box, as wide as the box, with the floating shadow and dark mode's edge (decision 8).
   - Group headings are 12px, 600, in `--ink-muted`.
-  - Each result is a 40px row with its kind's icon, the same one the sidebar uses for its section, then the name, then its details in `--ink-muted`. The contact's status and the deal's stage are chips.
+  - Each result is a 40px row with its kind's icon, the same one the sidebar uses for its section, then the name, then its details in `--ink-muted`. The contact's status and the deal's stage are chips. The name keeps its space: a long organization name or industry is cut short first, down to a few letters, and only then the name, each with an ellipsis. The chip always shows whole.
   - The highlighted row is filled with `--tint`.
 - **The empty message** is in Instrument Serif italic, like the other empty states.

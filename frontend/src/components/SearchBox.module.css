@@ -46,6 +46,7 @@
   border-radius: 8px;
   cursor: pointer;
   font-size: 14px;
+  white-space: nowrap;
 }
 .item[data-selected='true'] {
   background: var(--tint);
@@ -59,17 +60,15 @@
 .name {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
+/* The details take only the room the name leaves, but never less than a few
+   letters: past that, the name gives way. The chip can't shrink below its label. */
 .details {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  flex: none;
-  max-width: 55%;
+  flex: 1 1 0;
+  min-width: 4em;
   overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
   font-size: 12px;
   color: var(--ink-muted);
-  white-space: nowrap;
 }

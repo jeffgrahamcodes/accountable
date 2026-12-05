@@ -1,8 +1,10 @@
 /* The top bar's search (search.md): part of a name in any case finds an
    organization, a contact and a deal, from any page. A result opens by click or
-   by keyboard, and a search that finds nothing says so. */
+   by keyboard, and a search that finds nothing says so. A result's name keeps
+   its space: a long organization name is cut short first, and the chip always
+   shows whole. */
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { apiGet } from './helpers';
 
@@ -14,10 +16,28 @@ interface Contact {
 interface Deal {
   id: number;
   name: string;
+  organization_name: string;
 }
 
 const box = (page: Page) => page.getByRole('combobox', { name: 'Search organizations, contacts and deals' });
 const results = (page: Page) => page.getByRole('listbox');
+
+function longestOrganization<T extends { organization_name: string | null }>(records: T[]): T {
+  const length = (record: T) => record.organization_name?.length ?? 0;
+  return records.reduce((longest, record) => (length(record) > length(longest) ? record : longest));
+}
+
+function isCut(text: Locator): Promise<boolean> {
+  return text.evaluate((element) => element.scrollWidth > element.clientWidth);
+}
+
+/* Whether any part of a result row reaches past the row's right edge, where it would be cut off. */
+function sticksOut(option: Locator): Promise<boolean> {
+  return option.evaluate((row) => {
+    const edge = row.getBoundingClientRect().right;
+    return [...row.querySelectorAll('*')].some((part) => part.getBoundingClientRect().right > edge + 0.5);
+  });
+}
 
 test('finds an organization, a contact and a deal by part of a name in any case, from more than one page', async ({
   page,
@@ -76,4 +96,32 @@ test('says when nothing matches', async ({ page }) => {
   await page.goto('/organizations');
   await box(page).fill('zzqx');
   await expect(page.getByText('No organizations, contacts or deals match "zzqx".')).toBeVisible();
+});
+
+test('a long organization name gives way, so the chip beside it shows whole', async ({ page }) => {
+  const contact = longestOrganization(await apiGet<Contact[]>(page, '/contacts'));
+  const deal = longestOrganization(await apiGet<Deal[]>(page, '/deals'));
+
+  await page.goto('/');
+  for (const name of [contact.name, deal.name]) {
+    await box(page).fill(name);
+    const option = results(page).getByRole('option').filter({ hasText: name }).first();
+    await expect(option).toBeVisible();
+    expect(await sticksOut(option), name).toBe(false);
+  }
+});
+
+test("a deal's name keeps its space, and its long organization name is cut short instead", async ({ page }) => {
+  const deals = await apiGet<Deal[]>(page, '/deals');
+  const organization = longestOrganization(deals).organization_name;
+  const deal = deals
+    .filter((d) => d.organization_name === organization)
+    .reduce((shortest, d) => (d.name.length < shortest.name.length ? d : shortest));
+
+  await page.goto('/');
+  await box(page).fill(deal.name);
+  const option = results(page).getByRole('option').filter({ hasText: deal.name }).first();
+  await expect(option).toBeVisible();
+  expect(await isCut(option.getByText(deal.name, { exact: true }))).toBe(false);
+  expect(await isCut(option.getByText(organization, { exact: true }))).toBe(true);
 });

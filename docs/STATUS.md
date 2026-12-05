@@ -233,6 +233,7 @@ These differ from, or add to, what `docs/changes/multi-user/plan.md` says. The s
 - **Moving a card within its column** sets the moved deal's `updated_by` and `updated_at`, since decision 9 counts moving its card as a change.
 - **An unknown `ACCOUNTABLE_TIMEZONE` stops the backend at start,** as a missing `SUPABASE_URL` does (`running.md`).
 - **FastAPI's ReDoc page is off** in development too. The docs pages are at `/api/docs` only.
+- **A long organization name gives way in a search result.** ui-check found the contact's status chip cut off when the organization name was long. The chip now never shrinks. A result's name keeps its space, and the organization name gives way first, down to a few letters, so deals whose names start with their organization's stay easy to tell apart. `search.spec.ts` checks both with the sample data's longest organization name (`search.md`).
 - **The Render region** in `render.yaml` is `virginia`, nearest the team in New York. Change it to the Supabase project's region before creating the service.
 
 ### Left for the person

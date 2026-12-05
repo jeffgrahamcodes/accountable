@@ -21,7 +21,8 @@ interface Result {
   value: string;
   path: string;
   name: string;
-  details: ReactNode;
+  details: string | null;
+  chip?: ReactNode;
 }
 
 function groups(found: Found): { heading: string; icon: typeof Building2; results: Result[] }[] {
@@ -43,12 +44,8 @@ function groups(found: Found): { heading: string; icon: typeof Building2; result
         value: `contact-${c.id}`,
         path: `/contacts/${c.id}`,
         name: c.name,
-        details: (
-          <>
-            {c.organization_name}
-            <StatusChip status={c.status} />
-          </>
-        ),
+        details: c.organization_name,
+        chip: <StatusChip status={c.status} />,
       })),
     },
     {
@@ -58,12 +55,8 @@ function groups(found: Found): { heading: string; icon: typeof Building2; result
         value: `deal-${d.id}`,
         path: `/deals/${d.id}`,
         name: d.name,
-        details: (
-          <>
-            {d.organization_name}
-            <StageChip stage={d.stage} />
-          </>
-        ),
+        details: d.organization_name,
+        chip: <StageChip stage={d.stage} />,
       })),
     },
   ].filter((group) => group.results.length > 0);
@@ -146,6 +139,7 @@ export function SearchBox() {
                     <Icon aria-hidden="true" className={styles.kind} />
                     <span className={styles.name}>{result.name}</span>
                     <span className={styles.details}>{result.details}</span>
+                    {result.chip}
                   </Command.Item>
                 ))}
               </Command.Group>
