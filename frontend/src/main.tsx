@@ -14,10 +14,11 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { Toaster } from 'sonner';
-import { makeQueryClient } from './api/queryClient';
+import { forgetOnSessionEnd, makeQueryClient } from './api/queryClient';
 import { App } from './App';
 
 const queryClient = makeQueryClient();
+forgetOnSessionEnd(queryClient);
 
 // No <StrictMode>: Accountable always runs on Vite's dev server, where StrictMode
 // renders every component twice. At full volume that doubled the time for a

@@ -9,22 +9,61 @@ Install these once:
 - [Google Chrome](https://www.google.com/chrome/), for the end-to-end tests
 - [gitleaks](https://github.com/gitleaks/gitleaks#installing), for `npm run check` (`brew install gitleaks` on a Mac)
 
-Then, from this folder:
+### The Supabase settings
+
+The team's data and sign-ins are in a Supabase project. Put three settings from its dashboard in a file called `.env` in this folder. Git ignores it, and only you edit it:
+
+```
+DATABASE_URL=postgresql://postgres.<project>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres
+SUPABASE_URL=https://<project>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+- `DATABASE_URL`: Connect (top of the project), then the **Session pooler** connection string, on port 5432, with the database password filled in. It's the one secret.
+- `SUPABASE_URL`: Project Settings, Data API, the project URL.
+- `SUPABASE_PUBLISHABLE_KEY`: Project Settings, API Keys, the publishable key, which starts `sb_publishable_`.
+
+Under Project Settings, JWT Keys, the signing key in use must be ECC (P-256). Older projects sign with a shared secret, which the backend refuses: rotate to an ECC key there first.
+
+### Adding people
+
+There's no sign-up page. Add each person in Authentication, Users, Add user, Create new user, with their email and a password, and Auto Confirm User ticked. Give them a display name, which is the name Accountable shows. If the dialog has no field for it, run this in the SQL editor, with their name and email:
+
+```sql
+update auth.users
+set raw_user_meta_data = raw_user_meta_data || '{"display_name": "Priya Shah"}'
+where email = 'priya@yourcompany.com';
+```
+
+Someone without a display name shows as their email. A new name shows once they next sign in, or within the hour.
+
+### Running it
 
 ```
 npm run dev
 ```
 
-The first run installs the packages it needs (this needs the internet), creates `data/accountable.db` with the sample data, starts the backend and the frontend and opens the dashboard at http://localhost:5173. Later runs skip the installs and need no internet. Press Ctrl+C to stop.
+The first run installs the packages it needs, starts the backend and the frontend and opens the sign-in screen at http://localhost:5173. It needs the internet, for Supabase. If a setting is missing from `.env`, it stops and names it. The first start on a new Supabase database builds the tables and fills them with the sample data. Press Ctrl+C to stop.
+
+```
+npm run dev:local
+```
+
+The same app on the local file `data/accountable.db`, with a stand-in for Supabase's sign-in. It reads no `.env`, needs no internet and never touches the team's data. Sign in as `priya@accountable.example` (Priya Shah), `tom@accountable.example` (Tom Becker) or `jo@accountable.example` (no display name), each with the stand-in's test password, `stand-in-password`. A `data/accountable.db` from before this change is refused with a message: run `npm run seed` to rebuild it.
 
 Other commands:
 
-- `npm run seed` replaces all the data with fresh sample data. It works while the app is running; refresh the browser to see it. Run it after updating the app too, because it rebuilds the tables.
-- `npm test` runs the backend, frontend and end-to-end tests, and fails if unit test coverage is under 80%. The tests use their own ports (8100 and 5180) and their own database (`tmp/e2e.db`), so they never touch your data and work while `npm run dev` is running.
+- `npm run seed` replaces all the data in the local file with fresh sample data. It works while `npm run dev:local` is running; refresh the browser to see it. It never touches Supabase: when `DATABASE_URL` is set in the shell, it stops and changes nothing.
+- `npm run build` builds the frontend into `frontend/dist/`, and `npm start` builds it and runs the built app the way Render does, at http://localhost:8000, on Supabase with the settings in `.env`.
+- `npm test` runs the backend, frontend and end-to-end tests, and fails if unit test coverage is under 80%. The tests use their own ports (8100, 5180 and 8101), their own database (`tmp/e2e.db`) and the stand-in sign-in, so they never touch your data or Supabase and work while either dev command is running.
 - `npm run check` runs the code checks and then `npm test`; `npm run check:quick` skips the end-to-end tests. `npm run format` fixes the formatting.
 - `git commit` runs a pre-commit hook, installed along with the packages, that formats the staged files and then runs lint, types and gitleaks on them.
 
-If a port is taken (8000 or 5173), the server stops and says which port. Close whatever is using it and run `npm run dev` again.
+If a port is taken (8000 or 5173, and 8001 for `npm run dev:local`), the command stops and says which port. Close whatever is using it and run it again.
+
+### Deploying to Render
+
+`render.yaml` describes one free web service. In Render, choose New, Blueprint, and pick this repo. Render asks for `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`: enter the same values as in `.env`. Before creating it, set the service's region in `render.yaml` to the one nearest the Supabase project (it says `virginia`). Render then deploys each change to `main`, and the team uses the onrender.com address it gives. The free plan sleeps after 15 minutes without a visit, and the next visit waits about a minute while it starts.
 
 ## Plan: done
 
@@ -169,8 +208,35 @@ AGENTS.md says to read `docs/spec.md` first, then only the area files a change t
 
 Three code comments still point at sections of the old `spec.md` (`frontend/src/styles/tokens.css`, `frontend/src/styles/tokens.test.ts` and `e2e/theme.spec.ts`). They're left for a change that touches that code.
 
-## Multi-user: spec and plan written, in review
+## Multi-user: built, waiting on the checks against Supabase and Render
 
 `docs/changes/multi-user/intent.md` is agreed. The spec now describes the product with sign-in, search, the user menu and Render: three new area files (`auth.md`, `search.md`, `deploy.md`), four new decisions (9 to 12), and changes to the other area files.
 
-`docs/changes/multi-user/plan.md` groups the files into ten parts that don't share a file, and orders the work in four phases: sign-in and the database, search, the user menu, then Render. It lists seven departures from the spec to agree before the build. No code yet.
+`docs/changes/multi-user/plan.md` groups the files into ten parts that don't share a file, and orders the work in four phases: sign-in and the database, search, the user menu, then Render.
+
+- Phase 1, sign-in and the database: built. `npm run check` passes: 197 backend tests, 449 frontend tests and 57 end-to-end tests. Alembic builds the tables, a new database gets the sample data once, and `npm run seed` refuses Postgres. Every `/api` route checks the Supabase token, and records, activities and stage changes record who did them. The sign-in screen, the session and its renewal, and who on record pages and timelines are in the frontend. The stand-in sign-in serves `npm run dev:local` and the end-to-end tests. Waiting on the person's Supabase setup (plan, Phase 1 step 7).
+- Phase 2, search: built. `npm run check` passes: 209 backend tests, 457 frontend tests and 62 end-to-end tests. `GET /api/search` matches part of a name in any case, with a SQLite `lower()` that folds every letter as Postgres's does. The top bar above every page holds the search box. At full volume its results show 180 to 200ms after the last key, 150ms of it the wait for typing to stop.
+- Phase 3, the user menu: built. `npm run check` passes: 472 frontend tests and 67 end-to-end tests. The menu under your initials holds your name and email, Light, Dark or System, and Sign out. System is the default and follows the device as it switches. The sidebar's toggle is gone. Signing out ends the session at the sign-in service, signs out every open tab, and clears every piece of data the app was holding. ui-check now runs against `npm run dev:local` and signs in as a stand-in person.
+- Phase 4, Render: built, waiting on the person's checks against Supabase and Render. `npm run check` passes: 232 backend tests, 472 frontend tests and 67 end-to-end tests. Today is in `ACCOUNTABLE_TIMEZONE` (decision 10). `uvicorn --factory accountable.main:built_app` serves `frontend/dist/` beside the API, with no docs pages, and answers Render's host name. `render.yaml` describes the free web service. `npm run build` and `npm start` work as `deploy.md` says. The built app was run on this computer against the stand-in sign-in and a scratch database: signing in, search, a reload and a clean console in Chrome.
+
+### Decided during the build
+
+These differ from, or add to, what `docs/changes/multi-user/plan.md` says. The spec's area files are updated to match.
+
+- **Parts 3, 4 and 5 were built by two parallel agents** against the plan's agreed points, while Parts 1 and 2 were built in the main session, then integrated.
+- **The e2e backend seeds its database before it starts,** so an old `tmp/e2e.db` from before migrations doesn't stop the run.
+- **Renewal fires when its timer does,** without asking the clock again. Under the end-to-end tests' frozen clock, asking again never said the time had come. `lib/auth.test.ts` now renews with a frozen clock too.
+- **A renewal that can't reach Supabase keeps the session** and tries again 15 seconds later, so waking a laptop doesn't sign anyone out. A refusal from Supabase still ends it (`auth.md`).
+- **Signing out ends this browser's session only** (`scope=local`), not the person's sessions on their other devices (`auth.md`).
+- **The stand-in gives a refresh token reused within 10 seconds the current one,** as Supabase does, so two tabs renewing at once both stay signed in (`auth.md`).
+- **Search keeps the last results only while the text is typed on or trimmed.** A new search after the box was cleared waits for its own results rather than showing the last search's (`search.md`).
+- **Moving a card within its column** sets the moved deal's `updated_by` and `updated_at`, since decision 9 counts moving its card as a change.
+- **An unknown `ACCOUNTABLE_TIMEZONE` stops the backend at start,** as a missing `SUPABASE_URL` does (`running.md`).
+- **FastAPI's ReDoc page is off** in development too. The docs pages are at `/api/docs` only.
+- **The Render region** in `render.yaml` is `virginia`, nearest the team in New York. Change it to the Supabase project's region before creating the service.
+
+### Left for the person
+
+- **Phase 1, step 7:** in Supabase, check the JWT signing key is ECC (P-256), add two people with display names, fill in `.env`, then run `npm run dev`: sign in, add and change a record, log an activity and check the names. Check that the security advisor lists no table without row level security, `alembic_version` included.
+- **Phase 4, step 4:** run `npm start` and go through `testing.md`'s checks against Supabase (criterion 6), then create the Render service from `render.yaml`, enter the three settings, and do the same checks on the onrender.com address. The first deploy's build log shows `node --version` (plan, Risk 14).
+- **Then (Phase 4, step 6):** the reviewer subagent reviews the branch, ui-check checks `npm run dev:local` in both modes, and `docs/IMPROVE.md` is followed before the merge.

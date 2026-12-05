@@ -1,8 +1,26 @@
-"""The JSON API under /api. Each change runs in one transaction."""
+"""The JSON API under /api. Every route needs the signed-in person's token
+(auth.py). Each change runs in one transaction, which first checks its
+person's row, then records them as who did it."""
 
-from fastapi import APIRouter, Response
+from typing import Annotated
 
-from . import activities, clock, contacts, dashboard, db, deals, organizations, pipeline, stages, timelines
+from fastapi import APIRouter, Depends, Response
+
+from . import (
+    activities,
+    clock,
+    contacts,
+    dashboard,
+    db,
+    deals,
+    organizations,
+    people,
+    pipeline,
+    search,
+    stages,
+    timelines,
+)
+from .auth import Person, current_person
 from .models import (
     ActivityIn,
     ActivityPatch,
@@ -15,7 +33,15 @@ from .models import (
     OrganizationPatch,
 )
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", dependencies=[Depends(current_person)])
+
+# FastAPI runs current_person once per request, for the router and the route alike.
+SignedIn = Annotated[Person, Depends(current_person)]
+
+
+@router.get("/me")
+def me(person: SignedIn):
+    return {"id": person.id, "email": person.email, "name": person.name}
 
 
 @router.get("/meta")
@@ -37,9 +63,10 @@ def list_organizations():
 
 
 @router.post("/organizations", status_code=201)
-def create_organization(data: OrganizationIn):
+def create_organization(data: OrganizationIn, person: SignedIn):
     with db.write() as conn:
-        return organizations.create_organization(conn, data)
+        by = people.remember(conn, person)
+        return organizations.create_organization(conn, data, by)
 
 
 @router.get("/organizations/{organization_id}")
@@ -49,9 +76,10 @@ def get_organization(organization_id: int):
 
 
 @router.patch("/organizations/{organization_id}")
-def update_organization(organization_id: int, patch: OrganizationPatch):
+def update_organization(organization_id: int, patch: OrganizationPatch, person: SignedIn):
     with db.write() as conn:
-        return organizations.update_organization(conn, organization_id, patch)
+        by = people.remember(conn, person)
+        return organizations.update_organization(conn, organization_id, patch, by)
 
 
 @router.delete("/organizations/{organization_id}", status_code=204)
@@ -71,9 +99,10 @@ def list_contacts():
 
 
 @router.post("/contacts", status_code=201)
-def create_contact(data: ContactIn):
+def create_contact(data: ContactIn, person: SignedIn):
     with db.write() as conn:
-        return contacts.create_contact(conn, data)
+        by = people.remember(conn, person)
+        return contacts.create_contact(conn, data, by)
 
 
 @router.get("/contacts/{contact_id}")
@@ -83,9 +112,10 @@ def get_contact(contact_id: int):
 
 
 @router.patch("/contacts/{contact_id}")
-def update_contact(contact_id: int, patch: ContactPatch):
+def update_contact(contact_id: int, patch: ContactPatch, person: SignedIn):
     with db.write() as conn:
-        return contacts.update_contact(conn, contact_id, patch)
+        by = people.remember(conn, person)
+        return contacts.update_contact(conn, contact_id, patch, by)
 
 
 @router.delete("/contacts/{contact_id}", status_code=204)
@@ -105,9 +135,10 @@ def list_deals():
 
 
 @router.post("/deals", status_code=201)
-def create_deal(data: DealIn):
+def create_deal(data: DealIn, person: SignedIn):
     with db.write() as conn:
-        return deals.create_deal(conn, data)
+        by = people.remember(conn, person)
+        return deals.create_deal(conn, data, by)
 
 
 @router.get("/deals/{deal_id}")
@@ -117,9 +148,10 @@ def get_deal(deal_id: int):
 
 
 @router.patch("/deals/{deal_id}")
-def update_deal(deal_id: int, patch: DealPatch):
+def update_deal(deal_id: int, patch: DealPatch, person: SignedIn):
     with db.write() as conn:
-        return deals.update_deal(conn, deal_id, patch)
+        by = people.remember(conn, person)
+        return deals.update_deal(conn, deal_id, patch, by)
 
 
 @router.delete("/deals/{deal_id}", status_code=204)
@@ -130,9 +162,10 @@ def delete_deal(deal_id: int):
 
 
 @router.post("/deals/{deal_id}/move")
-def move_deal(deal_id: int, data: MoveIn):
+def move_deal(deal_id: int, data: MoveIn, person: SignedIn):
     with db.write() as conn:
-        return deals.move_deal(conn, deal_id, data.stage, data.before_id)
+        by = people.remember(conn, person)
+        return deals.move_deal(conn, deal_id, data.stage, data.before_id, by)
 
 
 @router.get("/deals/{deal_id}/timeline")
@@ -166,15 +199,17 @@ def get_pipeline():
 
 
 @router.post("/activities", status_code=201)
-def create_activity(data: ActivityIn):
+def create_activity(data: ActivityIn, person: SignedIn):
     with db.write() as conn:
-        return activities.create_activity(conn, data)
+        by = people.remember(conn, person)
+        return activities.create_activity(conn, data, by)
 
 
 @router.patch("/activities/{activity_id}")
-def update_activity(activity_id: int, patch: ActivityPatch):
+def update_activity(activity_id: int, patch: ActivityPatch, person: SignedIn):
     with db.write() as conn:
-        return activities.update_activity(conn, activity_id, patch)
+        by = people.remember(conn, person)
+        return activities.update_activity(conn, activity_id, patch, by)
 
 
 @router.delete("/activities/{activity_id}", status_code=204)
@@ -182,6 +217,15 @@ def delete_activity(activity_id: int):
     with db.write() as conn:
         activities.delete_activity(conn, activity_id)
     return Response(status_code=204)
+
+
+# ---------- Search ----------
+
+
+@router.get("/search")
+def search_records(q: str = ""):
+    with db.read() as conn:
+        return search.find(conn, q)
 
 
 # ---------- The dashboard ----------

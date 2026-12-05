@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OrganizationDetail, TimelineEntry } from '../api/types';
-import { contact, deal, organization, renderWithData, stubFetch } from '../test/render';
+import { contact, deal, organization, renderWithData, SAMPLE_DATA_WHO, stubFetch } from '../test/render';
 import { OrganizationPage } from './OrganizationPage';
 
 const HARBOR: OrganizationDetail = {
@@ -26,6 +26,8 @@ const HARBOR: OrganizationDetail = {
     deal(5, 'Harbor Point: annual subscription', 1, { stage: 'proposal', value: 48_500 }),
     deal(6, 'Harbor Point: pilot', 1, { stage: 'won', value: 31_000 }),
   ],
+  added_by: 'Priya Shah',
+  changed_by: null,
 };
 
 // No industry, website, notes, contacts or deals.
@@ -35,6 +37,7 @@ const BARE: OrganizationDetail = {
   won_value_12m: 0,
   contacts: [],
   deals: [],
+  ...SAMPLE_DATA_WHO,
 };
 
 const TIMELINE: TimelineEntry[] = [
@@ -46,6 +49,7 @@ const TIMELINE: TimelineEntry[] = [
     from_stage: 'qualified',
     to_stage: 'proposal',
     record: { kind: 'deal', id: 5, name: 'Harbor Point: annual subscription' },
+    by: 'Tom Becker',
   },
   {
     key: 'activity-8',
@@ -58,6 +62,7 @@ const TIMELINE: TimelineEntry[] = [
     done: false,
     follow_up_state: null,
     record: { kind: 'contact', id: 10, name: 'Dana Ruiz' },
+    by: null,
   },
 ];
 
@@ -241,5 +246,25 @@ describe('an organization page', () => {
     expect(await screen.findByRole('heading', { name: 'Organization not found' })).toBeInTheDocument();
     expect(screen.getByText(/It may have been deleted./)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to organizations' })).toHaveAttribute('href', '/organizations');
+  });
+});
+
+describe('who added and changed an organization', () => {
+  const who = () => within(screen.getByRole('banner'));
+
+  it('shows who added it and who last changed it, under the header', () => {
+    renderHarbor({ ...HARBOR, ...{ changed_by: 'Tom Becker' } });
+    expect(who().getByText('Added by Priya Shah. Last changed by Tom Becker.')).toBeInTheDocument();
+  });
+
+  it('shows who last changed it only once someone has', () => {
+    renderHarbor({ ...HARBOR, ...{ changed_by: null } });
+    expect(who().getByText('Added by Priya Shah.')).toBeInTheDocument();
+    expect(who().queryByText(/Last changed by/)).not.toBeInTheDocument();
+  });
+
+  it('says the sample data added it', () => {
+    renderHarbor(BARE);
+    expect(who().getByText('Added with the sample data.')).toBeInTheDocument();
   });
 });

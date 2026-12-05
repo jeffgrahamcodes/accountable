@@ -64,12 +64,16 @@
   align-items: flex-end;
   gap: 4px;
 }
-.time {
-  font-family: var(--mono);
+.when {
   font-size: 12px;
   color: var(--ink-muted);
   white-space: nowrap;
+}
+.sideWhen {
   padding-top: 2px;
+}
+.time {
+  font-family: var(--mono);
 }
 .actions {
   display: flex;

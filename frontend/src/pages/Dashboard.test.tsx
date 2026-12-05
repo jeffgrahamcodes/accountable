@@ -60,6 +60,7 @@ const DASHBOARD: DashboardData = {
       from_stage: 'proposal',
       to_stage: 'negotiation',
       record: { kind: 'deal', id: 5, name: 'Harbor Point: annual subscription' },
+      by: null,
     },
   ],
 };

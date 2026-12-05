@@ -69,6 +69,7 @@ describe('required fields', () => {
       done: false,
       follow_up_state: null,
       record: { kind: 'deal', id: 3, name: 'Harbor Point: annual subscription' },
+      by: null,
     };
     renderWithData(<ActivityForm activity={entry} onClose={vi.fn()} />);
     await userEvent.clear(screen.getByLabelText(/Description/));

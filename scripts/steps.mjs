@@ -1,9 +1,12 @@
 // Runs commands in turn from the repo root, carrying on after a failure, then
-// prints which passed and exits 1 if any failed.
+// prints which passed and exits 1 if any failed. The Supabase settings are taken
+// out of the environment every command gets, in case they're set in the shell,
+// so no check or test can reach Supabase.
 
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { withoutSupabase } from './env.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -16,7 +19,7 @@ export const TEST_SUITES = [
 export function runSteps(steps) {
   const results = steps.map(({ name, command, env }) => {
     console.log(`\n=== ${name} ===\n`);
-    const run = spawnSync(command, { cwd: root, shell: true, stdio: 'inherit', env: { ...process.env, ...env } });
+    const run = spawnSync(command, { cwd: root, shell: true, stdio: 'inherit', env: { ...withoutSupabase(), ...env } });
     return { name, passed: run.status === 0 };
   });
 

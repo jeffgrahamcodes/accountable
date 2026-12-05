@@ -92,6 +92,11 @@ export function initials(name: string | null | undefined): string {
   return letters.toUpperCase();
 }
 
+/** A person's initials, as a main contact's, or their email's first letter when they have no name (auth.md). */
+export function personInitials(person: { name: string | null; email: string }): string {
+  return person.name ? initials(person.name) : person.email.charAt(0).toUpperCase();
+}
+
 export function plural(count: number, one: string, many = `${one}s`): string {
   return `${WHOLE.format(count)} ${count === 1 ? one : many}`;
 }

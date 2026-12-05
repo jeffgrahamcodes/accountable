@@ -1,10 +1,11 @@
-"""Deals: lists, changes, the stage rules, board places and the main contact rule."""
+"""Deals: lists, changes, the stage rules, board places and the main contact rule.
+Who added, last changed and moved each one follows decision 9."""
 
 from datetime import date
 
 from sqlalchemy import Connection, Row, bindparam, delete, func, insert, select, update
 
-from . import clock
+from . import clock, people
 from .errors import AppError, invalid, not_found
 from .models import DealIn, DealPatch, given
 from .money import expected
@@ -59,6 +60,7 @@ def get_deal(conn: Connection, deal_id: int) -> dict:
     d = item(row, clock.today())
     d["activity_count"] = conn.scalar(select(func.count()).where(activities.c.deal_id == deal_id))
     d["stage_change_count"] = conn.scalar(select(func.count()).where(stage_changes.c.deal_id == deal_id))
+    d.update(people.who(conn, deals, deal_id))
     return d
 
 
@@ -78,7 +80,8 @@ def column_ids(conn: Connection, stage: str, *, without: int | None = None) -> l
 
 
 def renumber(conn: Connection, ids: list[int]) -> None:
-    """Number a column from 0 at the top, with no gaps."""
+    """Number a column from 0 at the top, with no gaps. Renumbering isn't a change
+    to the other cards (decision 9), so their updated_by stays."""
     if not ids:
         return
     conn.execute(
@@ -91,6 +94,21 @@ def _place_at_top(conn: Connection, deal_id: int, stage: str) -> None:
     renumber(conn, [deal_id, *column_ids(conn, stage, without=deal_id)])
 
 
+def _hold(conn: Connection, deal_id: int, to_stage: str) -> Row:
+    """The deal, with the columns its move changes held until the change is saved.
+    On Postgres, FOR UPDATE makes two people's moves save one after the other, so
+    positions never repeat or skip. SQLite leaves it out: it saves one change at
+    a time anyway. If someone moved the deal before its column was held, that
+    column is held too."""
+    held: set[str] = set()
+    deal = _row(conn, deal_id)
+    while not {deal.stage, to_stage} <= held:
+        held |= {deal.stage, to_stage}
+        conn.execute(select(deals.c.id).where(deals.c.stage.in_(held)).order_by(deals.c.id).with_for_update())
+        deal = _row(conn, deal_id)
+    return deal
+
+
 # ---------- The stage rules, shared by the move and the form ----------
 
 
@@ -98,11 +116,13 @@ def change_stage(
     conn: Connection,
     deal: Row,
     to_stage: str,
+    by: str,
     *,
     probability: int | None = None,
     close_date: date | None = None,
 ) -> dict:
-    """Apply the stage-change rules and add the "Moved from X to Y" entry.
+    """Apply the stage-change rules and add the "Moved from X to Y" entry, by
+    whoever moved the deal.
 
     Returns the deal's new stage, probability and (when it changes) close date:
     - an open stage takes the given probability, or its usual one, and keeps the close date
@@ -123,6 +143,7 @@ def change_stage(
             from_stage=deal.stage,
             to_stage=to_stage,
             changed_at=clock.now(),
+            changed_by=by,
             created_at=stamp,
             updated_at=stamp,
         )
@@ -157,7 +178,7 @@ def _check_main_contact(conn: Connection, contact_id: int | None, organization_i
 # ---------- Changes ----------
 
 
-def create_deal(conn: Connection, data: DealIn) -> dict:
+def create_deal(conn: Connection, data: DealIn, by: str) -> dict:
     org_name = _organization_name(conn, data.organization_id)
     _check_main_contact(conn, data.contact_id, data.organization_id, org_name)
     if data.stage in OPEN:
@@ -182,6 +203,7 @@ def create_deal(conn: Connection, data: DealIn) -> dict:
             position=0,
             created_at=stamp,
             updated_at=stamp,
+            created_by=by,
         )
         .returning(deals.c.id)
     ).scalar_one()
@@ -189,9 +211,11 @@ def create_deal(conn: Connection, data: DealIn) -> dict:
     return get_deal(conn, deal_id)
 
 
-def update_deal(conn: Connection, deal_id: int, patch: DealPatch) -> dict:
+def update_deal(conn: Connection, deal_id: int, patch: DealPatch, by: str) -> dict:
     deal = _row(conn, deal_id)
     sent = given(patch)
+    if sent.get("stage", deal.stage) != deal.stage:
+        deal = _hold(conn, deal_id, sent["stage"])
     values: dict = {}
 
     for field in ("name", "value"):
@@ -221,7 +245,9 @@ def update_deal(conn: Connection, deal_id: int, patch: DealPatch) -> dict:
         # today when Won or Lost is picked, and the person may change it, even back
         # to the saved date. Without one, Won and Lost take today.
         values.update(
-            change_stage(conn, deal, to_stage, probability=sent.get("probability"), close_date=sent.get("close_date"))
+            change_stage(
+                conn, deal, to_stage, by, probability=sent.get("probability"), close_date=sent.get("close_date")
+            )
         )
     else:
         if "probability" in sent and sent["probability"] is not None and deal.stage in OPEN:
@@ -230,7 +256,7 @@ def update_deal(conn: Connection, deal_id: int, patch: DealPatch) -> dict:
             values["close_date"] = sent["close_date"]
 
     if values:
-        values["updated_at"] = clock.real_now()
+        values.update(updated_at=clock.real_now(), updated_by=by)
         conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
     if to_stage != deal.stage:
         _place_at_top(conn, deal_id, to_stage)
@@ -238,9 +264,10 @@ def update_deal(conn: Connection, deal_id: int, patch: DealPatch) -> dict:
     return get_deal(conn, deal_id)
 
 
-def move_deal(conn: Connection, deal_id: int, stage: str, before_id: int | None) -> dict:
-    """Move a card to a stage, just above the card before_id, or to the bottom when it's None."""
-    deal = _row(conn, deal_id)
+def move_deal(conn: Connection, deal_id: int, stage: str, before_id: int | None, by: str) -> dict:
+    """Move a card to a stage, just above the card before_id, or to the bottom when it's None.
+    Moving a card is a change to its deal, even within its column (decision 9)."""
+    deal = _hold(conn, deal_id, stage)
     if before_id == deal_id:
         raise invalid("before_id", "A card can't be dropped before itself")
     target = column_ids(conn, stage, without=deal_id)
@@ -251,10 +278,10 @@ def move_deal(conn: Connection, deal_id: int, stage: str, before_id: int | None)
     else:
         raise AppError(409, f"That place in {LABELS[stage]} has changed. Refresh the board and try again.")
 
+    values = change_stage(conn, deal, stage, by) if stage != deal.stage else {}
+    values.update(updated_at=clock.real_now(), updated_by=by)
+    conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
     if stage != deal.stage:
-        values = change_stage(conn, deal, stage)
-        values["updated_at"] = clock.real_now()
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
         renumber(conn, column_ids(conn, deal.stage))
     renumber(conn, target)
     return get_deal(conn, deal_id)

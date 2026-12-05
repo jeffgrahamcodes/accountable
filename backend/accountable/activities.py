@@ -1,4 +1,5 @@
-"""Activities: logging, editing, marking done and deleting, and the follow-up windows."""
+"""Activities: logging, editing, marking done and deleting, and the follow-up
+windows. Marking one done or not done is a change (decision 9)."""
 
 from datetime import date, timedelta
 
@@ -50,7 +51,7 @@ def get_activity(conn: Connection, activity_id: int) -> dict:
     return item(_row(conn, activity_id), clock.today())
 
 
-def create_activity(conn: Connection, data: ActivityIn) -> dict:
+def create_activity(conn: Connection, data: ActivityIn, by: str) -> dict:
     if (data.contact_id is None) == (data.deal_id is None):
         raise AppError(422, "Log an activity on a contact or a deal, not both.", {})
     if (
@@ -73,20 +74,21 @@ def create_activity(conn: Connection, data: ActivityIn) -> dict:
             done=data.done,
             created_at=stamp,
             updated_at=stamp,
+            created_by=by,
         )
         .returning(activities.c.id)
     ).scalar_one()
     return get_activity(conn, activity_id)
 
 
-def update_activity(conn: Connection, activity_id: int, patch: ActivityPatch) -> dict:
+def update_activity(conn: Connection, activity_id: int, patch: ActivityPatch, by: str) -> dict:
     """Everything can change except the record it's on."""
     _row(conn, activity_id)
     values = given(patch)
     if "occurred_at" in values:
         values["occurred_at"] = clock.to_utc(values["occurred_at"])
     if values:
-        values["updated_at"] = clock.real_now()
+        values.update(updated_at=clock.real_now(), updated_by=by)
         conn.execute(update(activities).where(activities.c.id == activity_id).values(**values))
     return get_activity(conn, activity_id)
 

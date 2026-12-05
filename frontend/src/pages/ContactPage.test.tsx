@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContactDetail, TimelineEntry } from '../api/types';
-import { contact, deal, organization, renderWithData, stubFetch } from '../test/render';
+import { contact, deal, organization, renderWithData, SAMPLE_DATA_WHO, stubFetch } from '../test/render';
 import { ContactPage } from './ContactPage';
 
 const DANA: ContactDetail = {
@@ -20,10 +20,16 @@ const DANA: ContactDetail = {
     deal(5, 'Harbor Point: annual subscription', 1, { stage: 'proposal', value: 48_500, close_date: '2026-12-18' }),
     deal(7, 'Harbor Point: renewal', 1, { stage: 'negotiation', close_date: '2026-11-20', late: true }),
   ],
+  added_by: 'Priya Shah',
+  changed_by: null,
 };
 
 // No email, phone, organization, job title or deals.
-const LENA: ContactDetail = { ...contact(10, 'Lena Martins', null, { job_title: null }), deals: [] };
+const LENA: ContactDetail = {
+  ...contact(10, 'Lena Martins', null, { job_title: null }),
+  deals: [],
+  ...SAMPLE_DATA_WHO,
+};
 
 const TIMELINE: TimelineEntry[] = [
   {
@@ -37,6 +43,7 @@ const TIMELINE: TimelineEntry[] = [
     done: false,
     follow_up_state: null,
     record: { kind: 'contact', id: 10, name: 'Dana Ruiz' },
+    by: 'Priya Shah',
   },
   {
     key: 'stage_change-3',
@@ -46,6 +53,7 @@ const TIMELINE: TimelineEntry[] = [
     from_stage: 'new',
     to_stage: 'proposal',
     record: { kind: 'deal', id: 5, name: 'Harbor Point: annual subscription' },
+    by: null,
   },
 ];
 
@@ -235,5 +243,25 @@ describe('a contact page', () => {
     renderPage([[['contacts', 10, 'timeline'], []]]);
     expect(await screen.findByRole('heading', { name: 'Contact not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to contacts' })).toHaveAttribute('href', '/contacts');
+  });
+});
+
+describe('who added and changed a contact', () => {
+  const who = () => within(screen.getByRole('banner'));
+
+  it('shows who added it and who last changed it, under the header', () => {
+    renderContact({ ...DANA, ...{ changed_by: 'Tom Becker' } });
+    expect(who().getByText('Added by Priya Shah. Last changed by Tom Becker.')).toBeInTheDocument();
+  });
+
+  it('shows who last changed it only once someone has', () => {
+    renderContact({ ...DANA, ...{ changed_by: null } });
+    expect(who().getByText('Added by Priya Shah.')).toBeInTheDocument();
+    expect(who().queryByText(/Last changed by/)).not.toBeInTheDocument();
+  });
+
+  it('says the sample data added it', () => {
+    renderPage([[['contacts', 10], LENA], [['contacts', 10, 'timeline'], []], ...LISTS]);
+    expect(who().getByText('Added with the sample data.')).toBeInTheDocument();
   });
 });

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { DealDetail } from '../api/types';
-import { contact, deal, organization, renderWithData, stubFetch } from '../test/render';
+import { contact, deal, organization, renderWithData, SAMPLE_DATA_WHO, stubFetch } from '../test/render';
 import { Deals } from './Deals';
 
 const DEALS = [
@@ -57,7 +57,7 @@ const LISTS: [QueryKey, unknown][] = [
   [['contacts'], [contact(10, 'Dana Ruiz', 1)]],
 ];
 
-const pilotDetail: DealDetail = { ...DEALS[3], activity_count: 3, stage_change_count: 2 };
+const pilotDetail: DealDetail = { ...DEALS[3], activity_count: 3, stage_change_count: 2, ...SAMPLE_DATA_WHO };
 
 function Address() {
   return <p>At {useLocation().pathname}</p>;

@@ -1,6 +1,6 @@
 ---
 name: ui-check
-description: Checks the running app in the browser with the Playwright MCP server. It opens each page, takes a screenshot, checks it against the brand skill and the spec, and reports anything off-brand or broken. It needs the app running (npm run dev) and never changes code. Name the pages to check, or it checks them all in both modes.
+description: Checks the running app in the browser with the Playwright MCP server. It signs in as a stand-in person, opens each page, takes a screenshot, checks it against the brand skill and the spec, and reports anything off-brand or broken. It needs the app running with npm run dev:local and never changes code. Name the pages to check, or it checks them all in both modes.
 tools: Read, Grep, Glob, mcp__playwright__browser_navigate, mcp__playwright__browser_navigate_back, mcp__playwright__browser_snapshot, mcp__playwright__browser_find, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_resize, mcp__playwright__browser_click, mcp__playwright__browser_hover, mcp__playwright__browser_press_key, mcp__playwright__browser_type, mcp__playwright__browser_select_option, mcp__playwright__browser_wait_for, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests, mcp__playwright__browser_network_request, mcp__playwright__browser_evaluate, mcp__playwright__browser_emulate_media, mcp__playwright__browser_handle_dialog, mcp__playwright__browser_tabs, mcp__playwright__browser_close
 model: sonnet
 skills:
@@ -18,14 +18,16 @@ You check Accountable in the browser and report anything off-brand or broken. Yo
 ## Before you start
 
 - The brand skill is loaded above: its fonts, colors, surfaces, things to avoid and tone.
-- Read `docs/spec.md`, then these area files in `docs/specs/`: `shell.md`, `theme.md`, `records.md`, the record pages in `organizations.md`, `contacts.md` and `deals.md`, `pipeline.md`, `dashboard.md`, and `design.md` (its color tokens, type, shapes, charts, words and design reference).
+- Read `docs/spec.md`, then these area files in `docs/specs/`: `shell.md`, `auth.md` (the sign-in screen and who did what), `search.md`, `theme.md`, `records.md`, the record pages in `organizations.md`, `contacts.md` and `deals.md`, `pipeline.md`, `dashboard.md`, and `design.md` (its color tokens, type, shapes, charts, words and design reference).
 - The dashboard follows `docs/mockups/a-dashboard.png` and the board follows `docs/mockups/c-pipeline.png`. Open them with Read to compare. The mockups are light mode only.
 
 ## The app
 
-The app runs at http://localhost:5173, unless you're given another address. You can't start it. If the page doesn't load, or shows "Can't reach the Accountable server", stop and report that the app needs `npm run dev`.
+The app runs at http://localhost:5173, unless you're given another address. It must be running with `npm run dev:local`, which uses the local file and the stand-in sign-in, so you never touch the team's data or anyone's real password. You can't start it. If the page doesn't load, or shows "Can't reach the Accountable server", stop and report that the app needs `npm run dev:local`.
 
 Set the window to 1440 by 900 with `browser_resize` before the first screenshot.
+
+Signed out, every page shows the sign-in screen. Check it first (see below), then sign in as Priya Shah: `priya@accountable.example` with the stand-in's test password, `stand-in-password`. If the sign-in screen says the email and password don't match, stop and report that the app isn't running with `npm run dev:local`, and don't try other passwords.
 
 ## What to check
 
@@ -37,8 +39,12 @@ Check the pages you're asked to. With none named, check every page in light mode
 - One organization, one contact and one deal page, opened from the first row of each table
 - One Add dialog, closed with Cancel
 - Page not found (any address that isn't a page, such as `/no-such-page`)
+- The sign-in screen, before signing in
+- The top bar on every page: the search box and your initials
+- The search results: type a few letters of an organization's name, such as `har`, and screenshot the open results, then one search that finds nothing
+- The menu under your initials, open
 
-The mode toggle is at the bottom of the sidebar. Note which mode the app is in when you start, and switch back to it when you're done.
+The theme is in the menu under your initials: Light, Dark or System. Note which choice is checked when you start, and choose it again when you're done. To check the sign-in screen in dark mode, choose Dark before signing out, then sign in again. Signing out is fine: it changes nothing in the data.
 
 On each page:
 

@@ -2,9 +2,12 @@
    is on screen refetches (plan: Conventions), apart from:
    - a deleted record's own queries, which would only fail now
    - changes marked `instant` (moving a card, marking a follow-up done), which
-     refetch once no change of their kind is still waiting */
+     refetch once no change of their kind is still waiting
+   Only a server that can't be reached is retried: an error reply, a 401 included,
+   never is. When the session ends, the whole cache is dropped. */
 
 import { MutationCache, QueryCache, QueryClient, type QueryKey } from '@tanstack/react-query';
+import { onSessionEnd } from '../lib/auth';
 import { markServerDown, ServerUnreachableError } from './client';
 
 function startsWith(key: QueryKey, prefix: QueryKey): boolean {
@@ -40,4 +43,10 @@ export function makeQueryClient(): QueryClient {
     },
   });
   return client;
+}
+
+/** Drops every query and change when the session ends, before the sign-in screen
+    shows, so the next person to sign in never sees the last one's data. */
+export function forgetOnSessionEnd(client: QueryClient): () => void {
+  return onSessionEnd(() => client.clear());
 }

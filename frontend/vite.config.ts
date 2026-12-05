@@ -4,8 +4,19 @@ import { defineConfig } from 'vitest/config';
 // The backend's port. Development uses 8000; the end-to-end tests pass 8100.
 const apiPort = process.env.ACCOUNTABLE_API_PORT ?? '8000';
 
+// The two Supabase settings the browser needs, passed in by name so nothing else
+// in the environment can reach the bundle. The publishable key is meant to be public.
+// The unit tests get fixed values, whatever the shell holds.
+const supabase = process.env.VITEST
+  ? { url: 'https://supabase.test', key: 'sb_publishable_test' }
+  : { url: process.env.SUPABASE_URL ?? '', key: process.env.SUPABASE_PUBLISHABLE_KEY ?? '' };
+
 export default defineConfig({
   plugins: [react()],
+  define: {
+    __SUPABASE_URL__: JSON.stringify(supabase.url),
+    __SUPABASE_PUBLISHABLE_KEY__: JSON.stringify(supabase.key),
+  },
   server: {
     port: 5173,
     strictPort: true,
@@ -57,6 +68,9 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     // A leftover it.only would skip every other test, so it fails the run instead.
     allowOnly: false,
+    // Outside CI a unit test that takes more than a second fails, so the suite
+    // stays quick on CI's much slower machine, which doesn't apply the limit.
+    testTimeout: process.env.CI ? 5000 : 1000,
     css: { modules: { classNameStrategy: 'non-scoped' } },
     coverage: {
       provider: 'v8',

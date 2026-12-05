@@ -1,7 +1,6 @@
 import { Briefcase, Building2, LayoutDashboard, SquareKanban, Users } from 'lucide-react';
 import { NavLink } from 'react-router';
 import styles from './Sidebar.module.css';
-import { ThemeToggle } from './ThemeToggle';
 
 const SECTIONS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -46,7 +45,6 @@ export function Sidebar() {
             </NavLink>
           ))}
         </nav>
-        <ThemeToggle className={`${styles.item} ${styles.toggle}`} />
       </div>
     </aside>
   );

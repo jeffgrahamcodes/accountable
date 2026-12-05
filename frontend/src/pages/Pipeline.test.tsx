@@ -21,15 +21,12 @@ afterEach(() => vi.unstubAllGlobals());
 /* A fetch whose reply the test sends when it's ready. */
 function heldFetch() {
   let reply: (body: unknown) => void = () => {};
+  const replied = new Promise<unknown>((resolve) => {
+    reply = resolve;
+  });
   vi.stubGlobal(
     'fetch',
-    vi.fn(
-      () =>
-        new Promise<Response>((resolve) => {
-          reply = (body) =>
-            resolve(new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } }));
-        }),
-    ),
+    vi.fn(async () => new Response(JSON.stringify(await replied), { headers: { 'Content-Type': 'application/json' } })),
   );
   return (body: unknown) => reply(body);
 }

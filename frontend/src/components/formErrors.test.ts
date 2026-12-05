@@ -58,7 +58,7 @@ describe('a failed save', () => {
     [
       'the server being unreachable',
       new ServerUnreachableError(),
-      "Can't reach the Accountable server. Check it's still running, then refresh.",
+      "Can't reach the Accountable server. Check your internet connection, then refresh.",
     ],
     ['something unexpected', 'not an error', 'Something went wrong. Try again.'],
   ])('shows any other failure as a message, such as %s', (_case, error, message) => {

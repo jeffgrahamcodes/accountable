@@ -18,6 +18,7 @@ const followUp: ActivityEntry = {
   done: false,
   follow_up_state: 'overdue',
   record: { kind: 'contact', id: 10, name: 'Dana Ruiz' },
+  by: null,
 };
 
 /* Local times, so the dates read the same in any time zone. Today is Dec 3, 2026. */
@@ -34,6 +35,7 @@ const call: ActivityEntry = {
   done: false,
   follow_up_state: null,
   record: { kind: 'deal', id: 5, name: 'Harbor Point: annual subscription' },
+  by: 'Priya Shah',
 };
 
 const email: ActivityEntry = {
@@ -44,6 +46,7 @@ const email: ActivityEntry = {
   type: 'email',
   description: 'Sent the onboarding checklist',
   record: { kind: 'contact', id: 10, name: 'Dana Ruiz' },
+  by: 'jo@accountable.example',
 };
 
 const moved: StageEntry = {
@@ -54,6 +57,7 @@ const moved: StageEntry = {
   from_stage: 'proposal',
   to_stage: 'negotiation',
   record: { kind: 'deal', id: 5, name: 'Harbor Point: annual subscription' },
+  by: 'Tom Becker',
 };
 
 const entry = (description: string) =>
@@ -72,11 +76,18 @@ describe('a timeline', () => {
     expect(screen.getByText('No activity yet. Log a call, email or note to start the timeline.')).toBeInTheDocument();
   });
 
-  it("shows each entry's text, kind and time, newest first as given", () => {
+  it("shows each entry's text, kind and time, newest first as given, with who logged it or moved the deal", () => {
     renderWithData(<Timeline entries={[call, moved]} self={{ kind: 'deal', id: 5 }} />);
     const items = within(screen.getByRole('list', { name: 'Timeline' })).getAllByRole('listitem');
-    expect(items[0]).toHaveTextContent('Walked through the renewal termsCallYesterday, 10:00 AM');
-    expect(items[1]).toHaveTextContent('Moved from Proposal to NegotiationStage changeDec 1, 4:00 PM');
+    expect(items[0]).toHaveTextContent('Walked through the renewal termsCallYesterday, 10:00 AM · Priya Shah');
+    expect(items[1]).toHaveTextContent('Moved from Proposal to NegotiationStage changeDec 1, 4:00 PM · Tom Becker');
+  });
+
+  it('shows the email of someone with no name, and no name for the sample data', () => {
+    renderWithData(<Timeline entries={[email, { ...call, by: null }]} self={{ kind: 'contact', id: 10 }} />);
+    expect(entry('Sent the onboarding')).toHaveTextContent(/Dec 1, 9:00 AM · jo@accountable\.example$/);
+    expect(entry('Walked through')).toHaveTextContent(/Yesterday, 10:00 AM$/);
+    expect(entry('Walked through')).not.toHaveTextContent('·');
   });
 
   it('offers no Edit or Delete on a stage change', () => {

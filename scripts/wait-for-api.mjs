@@ -1,4 +1,5 @@
-// Waits until GET /api/meta answers, so the browser opens on a working app.
+// Waits until the backend answers GET /api/meta, so the browser opens on a working app.
+// Every route needs a signed-in person's token, so a 401 means it's up.
 // On the very first start the backend seeds the sample data before it answers.
 
 const port = process.env.ACCOUNTABLE_API_PORT ?? '8000';
@@ -8,7 +9,7 @@ const deadline = Date.now() + 180_000;
 for (;;) {
   try {
     const reply = await fetch(url);
-    if (reply.ok) break;
+    if (reply.ok || reply.status === 401) break;
   } catch {
     // not up yet
   }

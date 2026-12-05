@@ -63,6 +63,33 @@ test('every section and record page has its own address; a refresh keeps the pla
   }
 });
 
+test('the top bar, with the search box at its left, sits above every page title', async ({ page }) => {
+  const [org] = await apiGet<{ id: number }[]>(page, '/organizations');
+  for (const path of [
+    '/',
+    '/organizations',
+    `/organizations/${org.id}`,
+    '/contacts',
+    '/deals',
+    '/pipeline',
+    '/nowhere',
+  ]) {
+    await page.goto(path);
+    const title = page.getByRole('heading', { level: 1 });
+    await expect(title).toBeVisible();
+    const search = page.getByRole('combobox', { name: 'Search organizations, contacts and deals' });
+    await expect(search).toBeVisible();
+    const [box, heading, main] = await Promise.all([
+      search.boundingBox(),
+      title.boundingBox(),
+      page.getByRole('main').boundingBox(),
+    ]);
+    expect(box!.height).toBe(40);
+    expect(box!.x).toBe(main!.x + 40);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(heading!.y);
+  }
+});
+
 test("with the API blocked, the page says it can't reach the server", async ({ page, consoleGuard }) => {
   consoleGuard.allow(/Failed to load resource/);
   // Only the backend's paths: Vite serves the app's own modules from /src/api/ too.
@@ -72,7 +99,7 @@ test("with the API blocked, the page says it can't reach the server", async ({ p
   );
   await page.goto('/');
   await expect(page.getByRole('alert')).toHaveText(
-    "Can't reach the Accountable server. Check it's still running, then refresh.",
+    "Can't reach the Accountable server. Check your internet connection, then refresh.",
   );
   // The sidebar still works around it.
   await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();

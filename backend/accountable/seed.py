@@ -1,6 +1,6 @@
-"""seed(size): drop the tables, create them again from schema.py and fill them
-with sample data, all in one transaction, so a running app never sees half the
-data and an old database file gets the current tables.
+"""The sample data. fill() adds it to a new database at first start. seed(size)
+drops a local SQLite file's tables, builds them again with the migrations and
+fills them, all in one transaction, so a running app never sees half the data.
 
 Two random streams, both seeded the same way every time:
 - `rs` makes every structural choice: names, values, stages, statuses, which
@@ -10,12 +10,14 @@ So the data is the same each time apart from its dates. Faker, seeded too,
 makes people's names only. The build steps take their turns on the streams in a
 fixed order, so changing that order changes the data.
 
-Command line: python -m accountable.seed [--size sample|full] [--db PATH]
+Command line: python -m accountable.seed [--size sample|full] [--db PATH]. It
+stops when DATABASE_URL points at Postgres, so it never touches the team's data.
 """
 
 import argparse
 import random
 import re
+import sys
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from itertools import pairwise
@@ -23,9 +25,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 from faker import Faker
-from sqlalchemy import Engine, insert
+from sqlalchemy import Connection, Engine, MetaData, Table, func, insert, select
 
-from . import clock, config, db, schema
+from . import clock, config, db, migrate, schema
 from .seed_data import (
     CALLS,
     CONSULTANT_TITLES,
@@ -693,35 +695,70 @@ def _done_follow_up(day: date, dates: _Dates) -> date | None:
 # ---------- Seeding ----------
 
 
-def seed(size: str = "sample", engine: Engine | None = None) -> None:
-    """Replace all the data with fresh sample data, in one transaction."""
-    engine = engine or db.get_engine()
+class RefusedPostgres(RuntimeError):
+    pass
+
+
+POSTGRES_REFUSAL = (
+    "npm run seed only resets the local SQLite file. DATABASE_URL points at Postgres, so nothing was changed."
+)
+RECORD_TABLES = (schema.organizations, schema.contacts, schema.deals, schema.stage_changes, schema.activities)
+
+
+def fill(conn: Connection, size: str) -> None:
+    """Add the sample data on an open connection, inside its transaction. It has
+    no author (decision 9), so created_by, updated_by and changed_by stay empty."""
     local_now = clock.local_now()
     data = build(SIZES[size], local_now.date(), local_now.replace(tzinfo=None))
     stamp = clock.real_now()
     stamps = {"created_at": stamp, "updated_at": stamp}
-    tables = [
-        (schema.organizations, [o.row() for o in data.organizations]),
-        (schema.contacts, [c.row() for c in data.contacts]),
-        (schema.deals, [d.row() for d in data.deals]),
-        (schema.stage_changes, [c.row() for c in data.stage_changes]),
-        (schema.activities, [a.row() for a in data.activities]),
-    ]
+    rows = {
+        schema.organizations: [o.row() for o in data.organizations],
+        schema.contacts: [c.row() for c in data.contacts],
+        schema.deals: [d.row() for d in data.deals],
+        schema.stage_changes: [c.row() for c in data.stage_changes],
+        schema.activities: [a.row() for a in data.activities],
+    }
+    for table in RECORD_TABLES:
+        if rows[table]:
+            conn.execute(insert(table), [row | stamps for row in rows[table]])
+    if conn.dialect.name == "postgresql":
+        _move_id_sequences(conn)
+
+
+def _move_id_sequences(conn: Connection) -> None:
+    """The sample data sets its own ids, which leaves each Postgres id sequence
+    at 1. Each moves past its table's largest id, so the next record added
+    doesn't clash with a sample one."""
+    for table in RECORD_TABLES:
+        largest = select(func.max(table.c.id)).scalar_subquery()
+        conn.execute(select(func.setval(func.pg_get_serial_sequence(table.name, "id"), largest)))
+
+
+def seed(size: str = "sample", engine: Engine | None = None) -> None:
+    """Replace all the data in a local SQLite file with fresh sample data: drop
+    every table, build them again with the migrations and fill them, in one
+    transaction. It refuses any other database, so it can't reach the team's."""
+    engine = engine or db.get_engine()
+    if engine.dialect.name != "sqlite":
+        raise RefusedPostgres(POSTGRES_REFUSAL)
     with engine.begin() as conn:
         schema.metadata.drop_all(conn)
-        schema.metadata.create_all(conn)
-        for table, rows in tables:
-            if rows:
-                conn.execute(insert(table), [row | stamps for row in rows])
+        Table(migrate.VERSION_TABLE, MetaData()).drop(conn, checkfirst=True)
+        migrate.upgrade(conn)
+        fill(conn, size)
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
-        prog="python -m accountable.seed", description="Replace all the data with sample data."
+        prog="python -m accountable.seed", description="Replace all the data in the local file with sample data."
     )
     parser.add_argument("--size", choices=sorted(SIZES), default="sample")
     parser.add_argument("--db", help="database file (default: ACCOUNTABLE_DB or data/accountable.db)")
     args = parser.parse_args(argv)
+    if config.postgres_url() is not None:
+        print(POSTGRES_REFUSAL, file=sys.stderr)
+        raise SystemExit(1)
     path = Path(args.db) if args.db else config.db_path()
     if not path.is_absolute():
         path = config.REPO_ROOT / path

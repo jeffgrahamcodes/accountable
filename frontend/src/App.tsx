@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router';
 import { AppShell } from './components/AppShell';
+import { SignIn } from './components/SignIn';
+import { useSession } from './lib/auth';
 import { ContactPage } from './pages/ContactPage';
 import { Contacts } from './pages/Contacts';
 import { Dashboard } from './pages/Dashboard';
@@ -11,6 +13,10 @@ import { Organizations } from './pages/Organizations';
 import { Pipeline } from './pages/Pipeline';
 
 export function App() {
+  // Signed out, the sign-in screen takes the place of every page and nothing is
+  // sent to /api. The address stays, so signing in opens the page it names.
+  const session = useSession();
+  if (!session) return <SignIn />;
   return (
     <Routes>
       <Route element={<AppShell />}>

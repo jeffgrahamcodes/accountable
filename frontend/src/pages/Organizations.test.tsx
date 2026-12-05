@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { OrganizationDetail } from '../api/types';
-import { organization, renderWithData, stubFetch } from '../test/render';
+import { organization, renderWithData, SAMPLE_DATA_WHO, stubFetch } from '../test/render';
 import { Organizations } from './Organizations';
 
 const ORGS = [
@@ -34,6 +34,7 @@ const calderDetail: OrganizationDetail = {
   won_value_12m: 0,
   contacts: [],
   deals: [],
+  ...SAMPLE_DATA_WHO,
 };
 
 function Address() {

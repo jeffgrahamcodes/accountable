@@ -1,7 +1,7 @@
 [project]
 name = "accountable"
 version = "0.1.0"
-description = "Accountable: a sales CRM for one person, running locally"
+description = "Accountable: a sales CRM for a small team, shared on the web"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi",
@@ -9,6 +9,9 @@ dependencies = [
     "sqlalchemy",
     "pydantic",
     "faker",
+    "alembic>=1.20.1",
+    "psycopg[binary]>=3.3.9",
+    "pyjwt[crypto]>=2.15.1",
 ]
 
 [dependency-groups]

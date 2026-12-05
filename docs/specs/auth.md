@@ -18,7 +18,7 @@ Part of the spec: `docs/spec.md` sums up the whole product, defines its terms an
 
 ### Worth knowing
 
-- **Tokens are checked without calling Supabase.** Supabase signs its access tokens with an ES256 key and publishes its keys at `/auth/v1/.well-known/jwks.json`. The backend fetches them once, keeps them, and fetches again only when a token names a key it doesn't hold, so checking a request costs no network time.
+- **Tokens are checked without calling Supabase.** Supabase signs its access tokens with an ES256 key and publishes its keys at `/auth/v1/.well-known/jwks.json`. The backend fetches them once, keeps them, and fetches again only when a token names a key it doesn't hold, so checking a request costs no network time. It fetches at most once a minute, so tokens naming made-up keys can't make it call Supabase on every request, and a fetch that fails keeps the keys it already holds.
 - **A wrong password is a failed request.** Supabase answers it with 400, which Chrome logs as a console error. It's the one failed request a person can cause in normal use, and the test that types a wrong password names it.
 
 ---
@@ -41,12 +41,12 @@ Part of the spec: `docs/spec.md` sums up the whole product, defines its terms an
 
 - **The session is kept in the browser,** so a refresh, a restart or a new tab keeps you signed in until you sign out.
 - **The access token is renewed** before it expires while the app is open, and on opening when it has already expired, so no request goes out with an expired token.
-- **When the session can't be renewed,** for example because the person was removed in Supabase, the app shows the sign-in screen with "Your session has ended. Sign in again."
+- **When the session can't be renewed,** for example because the person was removed in Supabase, the app shows the sign-in screen with "Your session has ended. Sign in again." When Supabase can't be reached at all, as just after a laptop wakes, the session is kept and the renewal tried again 15 seconds later.
 - **Tabs share the session.** Signing in or out in one tab does the same in the others at once.
 
 ## Signing out
 
-- **Sign out** is in the menu under your initials (`shell.md`). It ends the session at Supabase, forgets it in the browser, drops every piece of data the app was holding, and shows the sign-in screen. The next person to sign in on that browser never sees the last one's data, even for a moment.
+- **Sign out** is in the menu under your initials (`shell.md`). It ends this browser's session at Supabase, leaving the person's sessions on their other devices, forgets it in the browser, drops every piece of data the app was holding, and shows the sign-in screen. The next person to sign in on that browser never sees the last one's data, even for a moment.
 - **The theme stays.** It belongs to the browser, not the person (`theme.md`).
 
 ## Who did what
@@ -90,7 +90,7 @@ Every table also has `created_at` and `updated_at`. The indexes and check constr
   - carry a `sub` and an `email`
 
   Otherwise the reply is 401 with "Sign in to continue.", and nothing else happens.
-- **People rows** are added the first time someone makes a request, and updated when the email or display name in their token differs from the row. The backend remembers what each row holds, so most requests don't write.
+- **People rows** are added the first time someone makes a request, and updated when the email or display name in their token differs from the row. The backend remembers what each row holds, for each database, so most requests neither read nor write `people`. Each change still checks its person's row inside its own transaction, because a seed can drop the rows under a running backend, and a first insert that loses a race to another request becomes an update.
 - **Recording who.** Adding a record sets `created_by` to the person and leaves `updated_by` empty. A change (decision 9) sets `updated_by`. A stage change's `changed_by` is whoever moved the deal.
 - **Replies.** A single organization, contact or deal includes `added_by` and `changed_by`: names, or null for the sample data and for a record nobody has changed. Every timeline entry includes `by`: the name of who logged it or moved the deal, or null for the sample data.
 
@@ -107,7 +107,7 @@ Paths are under `/api`. Every route needs the signed-in person's token. The rest
 - **Signing in talks to Supabase Auth's REST API with `fetch`,** so the browser needs no Supabase library. It uses three requests, each with the publishable key in the `apikey` header:
   - `POST /auth/v1/token?grant_type=password` to sign in
   - `POST /auth/v1/token?grant_type=refresh_token` to renew the access token
-  - `POST /auth/v1/logout` to sign out
+  - `POST /auth/v1/logout?scope=local` to sign out
 - **The two settings reach the browser at build time.** Vite's config passes `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in by name, so nothing else in the environment can reach the bundle.
 - **The session** (the access token, refresh token, expiry and person) is kept in local storage as `accountable.session`. The expiry is worked out when the token arrives, as the browser's time plus the token's `expires_in`, and renewal is timed from it a minute early. So a browser whose clock is wrong, or frozen as in the end-to-end tests, still renews on time. Other tabs learn of a new session, or of signing out, from the `storage` event.
 - **Nothing waits on the network before the sign-in screen.** With no session saved, the app shows it straight away, and sends nothing to `/api`, not even `GET /meta`.
@@ -119,7 +119,7 @@ Paths are under `/api`. Every route needs the signed-in person's token. The rest
 
 (decision 11)
 
-- **`scripts/stand-in-auth.mjs`** is a Node script with no dependencies. It answers the JWKS address and the three requests the frontend makes, in the shape Supabase Auth does, including its 400 reply to a wrong password. Its tokens last an hour, as Supabase's do, and carry the same claims. A setting gives them a shorter life, for the test that renews one.
+- **`scripts/stand-in-auth.mjs`** is a Node script with no dependencies. It answers the JWKS address and the three requests the frontend makes, in the shape Supabase Auth does, including its 400 reply to a wrong password. Its tokens last an hour, as Supabase's do, and carry the same claims. Like Supabase, it gives a refresh token used again within 10 seconds the current one, so two tabs renewing at once both stay signed in. The test that renews a token hands the browser a session that expires a minute and a second after the tests' today, so it renews a second later, and the stand-in needs no setting for it.
 - **Its people:**
 
   | Name | Email |

@@ -1,9 +1,13 @@
 /* Testing Library matchers, the browser features jsdom lacks that cmdk, Radix
-   and the virtual table need, and a fresh light mode for every test. */
+   and the virtual table need, a fresh light mode for every test, and every test
+   signed in as Priya Shah unless it signs out. */
 
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
-import { afterEach } from 'vitest';
+import { afterEach, beforeEach } from 'vitest';
+import { signInAs } from './render';
+
+beforeEach(() => signInAs());
 
 afterEach(() => {
   cleanup();

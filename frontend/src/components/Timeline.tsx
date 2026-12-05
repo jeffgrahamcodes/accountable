@@ -1,6 +1,7 @@
 /* A timeline: activities and stage changes, newest first. Rolled-up entries
    link to the record they're on: "on Harbor Point: annual subscription" or
-   "with Dana Ruiz". Activities can be edited, deleted and marked done. */
+   "with Dana Ruiz". Each entry's time is followed by who logged it or moved the
+   deal. Activities can be edited, deleted and marked done. */
 
 import { addDays, format, parseISO } from 'date-fns';
 import { ArrowRight, Check, Pencil, Trash2 } from 'lucide-react';
@@ -54,6 +55,16 @@ export function EntryIcon({ entry }: { entry: TimelineEntry }) {
 export function EntryText({ entry }: { entry: TimelineEntry }) {
   if (entry.kind === 'stage_change') return <StageMove from={entry.from_stage} to={entry.to_stage} />;
   return <>{entry.description}</>;
+}
+
+/* "Today, 10:30 AM · Priya Shah". The sample data's entries show no name. */
+export function EntryWhen({ entry, className }: { entry: TimelineEntry; className?: string }) {
+  return (
+    <span className={className ? `${styles.when} ${className}` : styles.when}>
+      <TimeText value={entry.at} className={styles.time} />
+      {entry.by ? <span className={styles.by}> · {entry.by}</span> : null}
+    </span>
+  );
 }
 
 export function entryKindLabel(entry: TimelineEntry): string {
@@ -137,7 +148,7 @@ export function Timeline({ entries, self }: Props) {
                 {entry.kind === 'activity' ? <FollowUpLine entry={entry} /> : null}
               </div>
               <div className={styles.side}>
-                <TimeText value={entry.at} className={styles.time} />
+                <EntryWhen entry={entry} className={styles.sideWhen} />
                 {entry.kind === 'activity' ? (
                   <div className={styles.actions}>
                     <button

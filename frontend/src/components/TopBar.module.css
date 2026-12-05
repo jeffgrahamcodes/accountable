@@ -1,0 +1,9 @@
+/* Straight on the page background, with no rule under it, and 24px above the page title. */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 40px;
+  margin-bottom: 24px;
+}

@@ -6,7 +6,7 @@ describe('ServerDown', () => {
   it("alerts that the server can't be reached, and says what to do", () => {
     render(<ServerDown />);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      "Can't reach the Accountable server. Check it's still running, then refresh.",
+      "Can't reach the Accountable server. Check your internet connection, then refresh.",
     );
   });
 });

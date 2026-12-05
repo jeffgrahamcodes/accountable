@@ -1,8 +1,13 @@
-/* The fetch wrapper. Errors carry the backend's message and fields. A network
-   failure, or a reply without the JSON error shape, means the server can't be
-   reached, which shows the ServerDown message. */
+/* The fetch wrapper. Every request carries the session's access token, and
+   nothing is sent while signed out. A 401 ends the session with its message.
+   Errors carry the backend's message and fields. A network failure, or a reply
+   without the JSON error shape, means the server can't be reached, which shows
+   the ServerDown message. */
 
 import { useSyncExternalStore } from 'react';
+import { accessToken, endSession } from '../lib/auth';
+
+export const SIGN_IN_TO_CONTINUE = 'Sign in to continue.';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -18,7 +23,7 @@ export class ApiError extends Error {
 
 export class ServerUnreachableError extends Error {
   constructor() {
-    super("Can't reach the Accountable server. Check it's still running, then refresh.");
+    super("Can't reach the Accountable server. Check your internet connection, then refresh.");
     this.name = 'ServerUnreachableError';
   }
 }
@@ -27,25 +32,41 @@ function isErrorBody(data: unknown): data is { message: string; fields?: Record<
   return typeof data === 'object' && data !== null && typeof (data as { message?: unknown }).message === 'string';
 }
 
+function headers(token: string, body: unknown): Record<string, string> {
+  const sent: Record<string, string> = { Authorization: `Bearer ${token}` };
+  if (body !== undefined) sent['Content-Type'] = 'application/json';
+  return sent;
+}
+
+async function readJson(reply: Response): Promise<unknown> {
+  try {
+    return await reply.json();
+  } catch {
+    return undefined;
+  }
+}
+
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const token = await accessToken();
+  if (!token) throw new ApiError(401, SIGN_IN_TO_CONTINUE);
   let reply: Response;
   try {
     reply = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers: headers(token, body),
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new ServerUnreachableError();
   }
   if (reply.status === 204) return undefined as T;
-  let data: unknown;
-  try {
-    data = await reply.json();
-  } catch {
-    throw new ServerUnreachableError();
+  const data = await readJson(reply);
+  if (reply.status === 401) {
+    const message = isErrorBody(data) ? data.message : SIGN_IN_TO_CONTINUE;
+    endSession(message);
+    throw new ApiError(401, message);
   }
-  if (reply.ok) return data as T;
+  if (reply.ok && data !== undefined) return data as T;
   if (isErrorBody(data)) throw new ApiError(reply.status, data.message, data.fields ?? {});
   throw new ServerUnreachableError();
 }

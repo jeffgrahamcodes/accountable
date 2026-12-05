@@ -339,9 +339,3 @@
   color: var(--info-text);
   text-decoration: underline;
 }
-.actTime {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--ink-muted);
-  white-space: nowrap;
-}

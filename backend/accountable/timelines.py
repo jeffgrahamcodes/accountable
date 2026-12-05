@@ -1,27 +1,31 @@
 """Timelines: activities and stage changes merged, newest first.
 
 Ties, common under a frozen clock, go to the entry saved later (created_at,
-then id). Each entry appears once and names the record it's on."""
+then id). Each entry appears once, names the record it's on, and carries `by`:
+who logged the activity or moved the deal, or None for the sample data."""
 
 from sqlalchemy import Connection, or_, select
 
-from . import clock
+from . import clock, people
 from .activities import follow_up_state
 from .errors import not_found
 from .schema import activities, contacts, deals, organizations, stage_changes
+from .schema import people as people_table
 
 
 def _activity_entries(conn: Connection, where, *, limit: int | None = None) -> list[dict]:
+    logged_by = people_table.alias("logged_by")
     query = (
         select(
             activities,
             contacts.c.name.label("contact_name"),
             deals.c.name.label("deal_name"),
+            people.name(logged_by).label("by"),
         )
         .select_from(
-            activities.outerjoin(contacts, contacts.c.id == activities.c.contact_id).outerjoin(
-                deals, deals.c.id == activities.c.deal_id
-            )
+            activities.outerjoin(contacts, contacts.c.id == activities.c.contact_id)
+            .outerjoin(deals, deals.c.id == activities.c.deal_id)
+            .outerjoin(logged_by, logged_by.c.id == activities.c.created_by)
         )
         .where(where)
     )
@@ -48,6 +52,7 @@ def _activity_entries(conn: Connection, where, *, limit: int | None = None) -> l
                 "done": row.done,
                 "follow_up_state": follow_up_state(row.follow_up_date, row.done, today),
                 "record": record,
+                "by": row.by,
                 "_order": (row.occurred_at, row.created_at, row.id),
             }
         )
@@ -55,9 +60,14 @@ def _activity_entries(conn: Connection, where, *, limit: int | None = None) -> l
 
 
 def _stage_entries(conn: Connection, where, *, limit: int | None = None) -> list[dict]:
+    moved_by = people_table.alias("moved_by")
     query = (
-        select(stage_changes, deals.c.name.label("deal_name"))
-        .select_from(stage_changes.join(deals, deals.c.id == stage_changes.c.deal_id))
+        select(stage_changes, deals.c.name.label("deal_name"), people.name(moved_by).label("by"))
+        .select_from(
+            stage_changes.join(deals, deals.c.id == stage_changes.c.deal_id).outerjoin(
+                moved_by, moved_by.c.id == stage_changes.c.changed_by
+            )
+        )
         .where(where)
     )
     if limit is not None:
@@ -73,6 +83,7 @@ def _stage_entries(conn: Connection, where, *, limit: int | None = None) -> list
             "from_stage": row.from_stage,
             "to_stage": row.to_stage,
             "record": {"kind": "deal", "id": row.deal_id, "name": row.deal_name},
+            "by": row.by,
             "_order": (row.changed_at, row.created_at, row.id),
         }
         for row in conn.execute(query)

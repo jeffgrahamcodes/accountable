@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ContactDetail } from '../api/types';
-import { contact, organization, renderWithData, stubFetch } from '../test/render';
+import { contact, organization, renderWithData, SAMPLE_DATA_WHO, stubFetch } from '../test/render';
 import { Contacts } from './Contacts';
 
 const CONTACTS = [
@@ -30,7 +30,13 @@ const ORGS = [
   organization(3, 'Calder Freight'),
 ];
 
-const samDetail: ContactDetail = { ...CONTACTS[2], deal_count: 1, activity_count: 4, deals: [] };
+const samDetail: ContactDetail = {
+  ...CONTACTS[2],
+  deal_count: 1,
+  activity_count: 4,
+  deals: [],
+  ...SAMPLE_DATA_WHO,
+};
 
 function Address() {
   return <p>At {useLocation().pathname}</p>;

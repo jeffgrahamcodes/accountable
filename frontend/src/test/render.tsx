@@ -1,12 +1,46 @@
 /* Renders a component with a QueryClient already holding the data it needs,
-   so nothing is fetched unless the test means it to be. */
+   so nothing is fetched unless the test means it to be. Also the test people,
+   and signing in as one of them. */
 
 import { QueryClient, QueryClientProvider, type QueryKey } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
-import type { Activity, Contact, Deal, Meta, Organization } from '../api/types';
+import type { Activity, Contact, Deal, Meta, Organization, Who } from '../api/types';
+import { SESSION_KEY, type Person, type Session } from '../lib/auth';
+
+export const PRIYA: Person = {
+  id: '00000000-0000-4000-a000-000000000001',
+  email: 'priya@accountable.example',
+  name: 'Priya Shah',
+};
+export const TOM: Person = {
+  id: '00000000-0000-4000-a000-000000000002',
+  email: 'tom@accountable.example',
+  name: 'Tom Becker',
+};
+export const JO: Person = { id: '00000000-0000-4000-a000-000000000003', email: 'jo@accountable.example', name: null };
+
+/** A session that won't need renewing while the tests run. */
+export function testSession(person: Person = PRIYA, extra: Partial<Session> = {}): Session {
+  return {
+    access_token: `access-${person.email}`,
+    refresh_token: `refresh-${person.email}`,
+    expires_at: Date.UTC(2100, 0, 1),
+    person,
+    ...extra,
+  };
+}
+
+/** Signs in the way another tab would: the session saved, then the storage event. */
+export function signInAs(session: Session = testSession()) {
+  localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  window.dispatchEvent(new StorageEvent('storage', { key: SESSION_KEY }));
+}
+
+/** A record the sample data added, which nobody has changed. */
+export const SAMPLE_DATA_WHO: Who = { added_by: null, changed_by: null };
 
 export const META: Meta = {
   today: '2026-12-03',

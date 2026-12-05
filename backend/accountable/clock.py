@@ -1,26 +1,35 @@
 """The app's clock. Business times (today, activity times, stage changes and
 close dates) come from here, and ACCOUNTABLE_TODAY freezes it for tests.
 created_at and updated_at use real_now() instead, so they always record the
-order things were saved in."""
+order things were saved in.
+
+Local time is the team's time zone, ACCOUNTABLE_TIMEZONE, or without it the
+computer's own (decision 10). On Render the server's clock runs in UTC, so
+without it today would turn over at 7 PM in New York."""
 
 from datetime import UTC, date, datetime
 
 from . import config
 
 
+def _as_local(moment: datetime) -> datetime:
+    """A naive local time, or an aware one, as an aware time in the team's time zone."""
+    zone = config.timezone()
+    if moment.tzinfo is None:
+        return moment.replace(tzinfo=zone) if zone else moment.astimezone()
+    return moment.astimezone(zone)
+
+
 def _frozen() -> datetime | None:
     raw = config.frozen_now()
     if raw is None:
         return None
-    moment = datetime.fromisoformat(raw)
-    if moment.tzinfo is None:
-        moment = moment.astimezone()  # a naive value is local time
-    return moment
+    return _as_local(datetime.fromisoformat(raw))
 
 
 def local_now() -> datetime:
-    """Now, as an aware datetime in the computer's local time zone."""
-    return _frozen() or datetime.now().astimezone()
+    """Now, as an aware datetime in the team's time zone."""
+    return _frozen() or _as_local(datetime.now(UTC))
 
 
 def now() -> datetime:
@@ -29,7 +38,7 @@ def now() -> datetime:
 
 
 def today() -> date:
-    """Today's local date."""
+    """Today's date in the team's time zone."""
     return local_now().date()
 
 
@@ -40,14 +49,12 @@ def real_now() -> datetime:
 
 def to_utc(moment: datetime) -> datetime:
     """An aware or local-naive datetime as naive UTC."""
-    if moment.tzinfo is None:
-        moment = moment.astimezone()
-    return moment.astimezone(UTC).replace(tzinfo=None)
+    return _as_local(moment).astimezone(UTC).replace(tzinfo=None)
 
 
 def to_local_date(stored: datetime) -> date:
-    """The local date of a stored (naive UTC) time."""
-    return stored.replace(tzinfo=UTC).astimezone().date()
+    """The local date, in the team's time zone, of a stored (naive UTC) time."""
+    return _as_local(stored.replace(tzinfo=UTC)).date()
 
 
 def iso(stored: datetime) -> str:

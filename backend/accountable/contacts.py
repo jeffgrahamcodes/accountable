@@ -1,8 +1,9 @@
-"""Contacts: lists, changes and the delete rule."""
+"""Contacts: lists, changes and the delete rule. Who added and last changed
+each one follows decision 9."""
 
 from sqlalchemy import Connection, Row, delete, func, insert, select, update
 
-from . import clock
+from . import clock, people
 from .deals import list_deals
 from .errors import invalid, not_found
 from .models import ContactIn, ContactPatch, given
@@ -51,6 +52,7 @@ def get_contact(conn: Connection, contact_id: int) -> dict:
         raise not_found("contact")
     contact = dict(row._mapping)
     contact["deals"] = list_deals(conn, deals.c.contact_id == contact_id)
+    contact.update(people.who(conn, contacts, contact_id))
     return contact
 
 
@@ -68,23 +70,25 @@ def _check_organization(conn: Connection, organization_id: int | None) -> None:
         raise invalid("organization_id", "Pick an organization that still exists")
 
 
-def create_contact(conn: Connection, data: ContactIn) -> dict:
+def create_contact(conn: Connection, data: ContactIn, by: str) -> dict:
     _check_organization(conn, data.organization_id)
     stamp = clock.real_now()
     contact_id = conn.execute(
-        insert(contacts).values(**data.model_dump(), created_at=stamp, updated_at=stamp).returning(contacts.c.id)
+        insert(contacts)
+        .values(**data.model_dump(), created_at=stamp, updated_at=stamp, created_by=by)
+        .returning(contacts.c.id)
     ).scalar_one()
     return get_contact(conn, contact_id)
 
 
-def update_contact(conn: Connection, contact_id: int, patch: ContactPatch) -> dict:
+def update_contact(conn: Connection, contact_id: int, patch: ContactPatch, by: str) -> dict:
     _row(conn, contact_id)
     values = given(patch)
     if "organization_id" in values:
         # A contact who moves organization stays the main contact on their deals.
         _check_organization(conn, values["organization_id"])
     if values:
-        values["updated_at"] = clock.real_now()
+        values.update(updated_at=clock.real_now(), updated_by=by)
         conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**values))
     return get_contact(conn, contact_id)
 
@@ -92,6 +96,7 @@ def update_contact(conn: Connection, contact_id: int, patch: ContactPatch) -> di
 def delete_contact(conn: Connection, contact_id: int) -> None:
     """Their deals are kept with no main contact, and their activities are deleted."""
     _row(conn, contact_id)
+    # Clearing the main contact isn't a change to the deals (decision 9): updated_by stays.
     conn.execute(
         update(deals).where(deals.c.contact_id == contact_id).values(contact_id=None, updated_at=clock.real_now())
     )

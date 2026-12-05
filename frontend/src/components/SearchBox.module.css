@@ -1,0 +1,75 @@
+.search {
+  width: 400px;
+}
+.field {
+  position: relative;
+}
+.icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  transform: translateY(-50%);
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+.input {
+  height: 40px;
+  padding-left: 36px;
+}
+.results {
+  width: var(--radix-popper-anchor-width);
+  z-index: 60;
+  background: var(--panel);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+  overflow: hidden;
+}
+.list {
+  max-height: min(480px, 70vh);
+  overflow: auto;
+  padding: 4px;
+}
+.group [cmdk-group-heading] {
+  padding: 10px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.item[data-selected='true'] {
+  background: var(--tint);
+}
+.kind {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--ink-muted);
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.details {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}

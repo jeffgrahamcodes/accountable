@@ -20,6 +20,8 @@ const ANNUAL: DealDetail = {
   }),
   activity_count: 1,
   stage_change_count: 2,
+  added_by: 'Priya Shah',
+  changed_by: null,
 };
 
 const TIMELINE: TimelineEntry[] = [
@@ -34,6 +36,7 @@ const TIMELINE: TimelineEntry[] = [
     done: false,
     follow_up_state: null,
     record: { kind: 'deal', id: 5, name: 'Harbor Point: annual subscription' },
+    by: 'Priya Shah',
   },
 ];
 
@@ -209,5 +212,25 @@ describe('a deal page', () => {
     renderPage([[['deals', 5, 'timeline'], []]]);
     expect(await screen.findByRole('heading', { name: 'Deal not found' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to deals' })).toHaveAttribute('href', '/deals');
+  });
+});
+
+describe('who added and changed a deal', () => {
+  const who = () => within(screen.getByRole('banner'));
+
+  it('shows who added it and who last changed it, under the header', () => {
+    renderDeal({ changed_by: 'Tom Becker' });
+    expect(who().getByText('Added by Priya Shah. Last changed by Tom Becker.')).toBeInTheDocument();
+  });
+
+  it('shows who last changed it only once someone has', () => {
+    renderDeal({ changed_by: null });
+    expect(who().getByText('Added by Priya Shah.')).toBeInTheDocument();
+    expect(who().queryByText(/Last changed by/)).not.toBeInTheDocument();
+  });
+
+  it('says the sample data added it', () => {
+    renderDeal({ added_by: null, changed_by: null });
+    expect(who().getByText('Added with the sample data.')).toBeInTheDocument();
   });
 });

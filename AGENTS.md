@@ -57,4 +57,4 @@ The test tables in `docs/specs/testing.md` say what each test file proves, and t
 Two project subagents are in `.claude/agents/`. Both run on Sonnet and never change any code:
 
 - `reviewer` reviews a branch or a commit with `docs/REVIEW.md` and reports its findings by severity. A hook (`.claude/hooks/reviewer-read-only.mjs`) lets its Bash run only commands that read.
-- `ui-check` checks the running app in the browser with the Playwright MCP server (`.mcp.json`) against the brand skill and the spec, and reports anything off-brand or broken. Start the app with `npm run dev` first. A hook (`.claude/hooks/ui-check-files.mjs`) keeps its screenshots in `.playwright-mcp/`, which git ignores.
+- `ui-check` checks the running app in the browser with the Playwright MCP server (`.mcp.json`) against the brand skill and the spec, and reports anything off-brand or broken. Start the app with `npm run dev:local` first, so it signs in with the stand-in and uses the local file, never the team's data on Supabase. A hook (`.claude/hooks/ui-check-files.mjs`) keeps its screenshots in `.playwright-mcp/`, which git ignores.

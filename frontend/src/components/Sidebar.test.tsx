@@ -16,14 +16,12 @@ describe('Sidebar', () => {
     expect(screen.getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current');
   });
 
-  it('ends with the mode toggle, after the sections', () => {
+  it('has no mode toggle: the theme is in the menu under your initials', () => {
     render(
       <MemoryRouter>
         <Sidebar />
       </MemoryRouter>,
     );
-    const toggle = screen.getByRole('button', { name: 'Dark mode' });
-    const sections = screen.getByRole('navigation', { name: 'Sections' });
-    expect(sections.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

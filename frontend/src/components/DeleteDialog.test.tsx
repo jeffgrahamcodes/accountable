@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContactDetail, DealDetail, OrganizationDetail } from '../api/types';
-import { contact, organization, renderWithData, stubFetch } from '../test/render';
+import { contact, organization, renderWithData, SAMPLE_DATA_WHO, stubFetch } from '../test/render';
 import { DeleteDialog } from './DeleteDialog';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -13,11 +13,13 @@ const orgDetail = (dealCount: number, contactCount: number): OrganizationDetail 
   won_value_12m: 0,
   contacts: [],
   deals: [],
+  ...SAMPLE_DATA_WHO,
 });
 
 const contactDetail = (deals: number, activities: number): ContactDetail => ({
   ...contact(10, 'Dana Ruiz', 1, { deal_count: deals, activity_count: activities }),
   deals: [],
+  ...SAMPLE_DATA_WHO,
 });
 
 const dealDetail = (activities: number, changes: number): DealDetail => ({
@@ -36,6 +38,7 @@ const dealDetail = (activities: number, changes: number): DealDetail => ({
   late: false,
   activity_count: activities,
   stage_change_count: changes,
+  ...SAMPLE_DATA_WHO,
 });
 
 const text = () => screen.getByRole('alertdialog').textContent;

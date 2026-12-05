@@ -10,6 +10,7 @@ import { Money } from '../components/Money';
 import { PageHeader } from '../components/PageHeader';
 import { OrganizationForm } from '../components/OrganizationForm';
 import { MissingRecord, RecordActions } from '../components/RecordActions';
+import { RecordWho } from '../components/RecordWho';
 import { StageChip } from '../components/StageChip';
 import { StatusChip } from '../components/StatusChip';
 import { Timeline } from '../components/Timeline';
@@ -42,6 +43,7 @@ export function OrganizationPage() {
           {org.industry && org.website ? <span className={styles.sep} /> : null}
           {org.website ? <WebsiteLink website={org.website} /> : null}
         </div>
+        <RecordWho who={org} />
       </PageHeader>
 
       <div className={styles.record}>

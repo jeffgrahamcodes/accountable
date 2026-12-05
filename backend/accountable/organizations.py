@@ -1,9 +1,10 @@
-"""Organizations: lists with their figures, changes and the delete rule."""
+"""Organizations: lists with their figures, changes and the delete rule.
+Who added and last changed each one follows decision 9."""
 
 from sqlalchemy import Connection, Row, case, delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
-from . import clock
+from . import clock, people
 from .contacts import list_contacts
 from .deals import list_deals
 from .errors import AppError, not_found
@@ -64,6 +65,7 @@ def get_organization(conn: Connection, organization_id: int) -> dict:
     org["won_value_12m"] = sum(d["value"] for d in org_deals if d["stage"] == "won" and d["close_date"] >= since)
     org["contacts"] = list_contacts(conn, contacts.c.organization_id == organization_id)
     org["deals"] = org_deals
+    org.update(people.who(conn, organizations, organization_id))
     return org
 
 
@@ -84,13 +86,13 @@ def _check_unique(conn: Connection, name: str, *, without: int | None = None) ->
         raise AppError(409, f"An organization called {existing} already exists.")
 
 
-def create_organization(conn: Connection, data: OrganizationIn) -> dict:
+def create_organization(conn: Connection, data: OrganizationIn, by: str) -> dict:
     _check_unique(conn, data.name)
     stamp = clock.real_now()
     try:
         organization_id = conn.execute(
             insert(organizations)
-            .values(**data.model_dump(), created_at=stamp, updated_at=stamp)
+            .values(**data.model_dump(), created_at=stamp, updated_at=stamp, created_by=by)
             .returning(organizations.c.id)
         ).scalar_one()
     except IntegrityError as exc:
@@ -98,13 +100,13 @@ def create_organization(conn: Connection, data: OrganizationIn) -> dict:
     return get_organization(conn, organization_id)
 
 
-def update_organization(conn: Connection, organization_id: int, patch: OrganizationPatch) -> dict:
+def update_organization(conn: Connection, organization_id: int, patch: OrganizationPatch, by: str) -> dict:
     _row(conn, organization_id)
     values = given(patch)
     if "name" in values:
         _check_unique(conn, values["name"], without=organization_id)
     if values:
-        values["updated_at"] = clock.real_now()
+        values.update(updated_at=clock.real_now(), updated_by=by)
         try:
             conn.execute(update(organizations).where(organizations.c.id == organization_id).values(**values))
         except IntegrityError as exc:
@@ -125,6 +127,7 @@ def delete_organization(conn: Connection, organization_id: int) -> None:
             f"then delete {org.name}.",
             deal_count=deal_count,
         )
+    # Unlinking isn't a change to the contacts (decision 9): updated_by stays.
     conn.execute(
         update(contacts)
         .where(contacts.c.organization_id == organization_id)

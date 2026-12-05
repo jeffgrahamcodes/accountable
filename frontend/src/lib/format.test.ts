@@ -4,6 +4,7 @@ import {
   formatDate,
   formatTime,
   initials,
+  personInitials,
   localDay,
   longDate,
   mailtoHref,
@@ -117,6 +118,12 @@ describe('initials', () => {
     expect(initials('Mary Ann Lee')).toBe('ML');
     expect(initials('Cher')).toBe('CH');
     expect(initials(null)).toBe('');
+  });
+
+  it("are a person's name's, or their email's first letter when they have no name", () => {
+    expect(personInitials({ name: 'Priya Shah', email: 'priya@accountable.example' })).toBe('PS');
+    expect(personInitials({ name: 'Cher', email: 'cher@accountable.example' })).toBe('CH');
+    expect(personInitials({ name: null, email: 'jo@accountable.example' })).toBe('J');
   });
 });
 

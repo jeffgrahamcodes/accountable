@@ -28,7 +28,7 @@ Part of the spec: `docs/spec.md` sums up the whole product, defines its terms an
 - **Order.** In each group, names that start with the typed text come first, then the rest, each A to Z.
 - **Opening a result.** Clicking it, or Enter on the highlighted one, opens its record page and clears the box. Up and Down move the highlight, which starts on the first result. Escape closes the results, and a second Escape clears the box.
 - **Nothing found:** No organizations, contacts or deals match "harbor".
-- **While typing,** the last results stay until the next ones arrive, and a slower, older reply never replaces a newer one.
+- **While typing,** the last results stay until the next ones arrive, and a slower, older reply never replaces a newer one. A new search, such as one typed after the box was cleared, doesn't show the last one's results while it waits.
 
 ---
 
@@ -36,7 +36,7 @@ Part of the spec: `docs/spec.md` sums up the whole product, defines its terms an
 
 ## Backend rules
 
-- **Search** trims the text. Under two characters it returns three empty lists. Otherwise it matches `lower(name)` against the lowered text with `LIKE`, escaping `%`, `_` and the escape character, and returns up to 5 of each kind in the order above, in one query per kind.
+- **Search** trims the text. Under two characters it returns three empty lists. Otherwise it matches `lower(name)` against the lowered text with `LIKE`, escaping `%`, `_` and the escape character, in one query per kind. Python then puts the matches in the order above and keeps 5 of each, because Postgres and SQLite can sort `lower(name)` differently.
 - **No index.** At full volume a search reads at most 2,000 contact names, which is quick enough without one.
 
 ## API

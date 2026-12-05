@@ -1,0 +1,53 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 48px 16px;
+  background: var(--bg);
+}
+.panel {
+  width: 400px;
+  max-width: 100%;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+  padding: 32px 32px 28px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.name {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.tagline {
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.25;
+  color: var(--ink-muted);
+  margin: 10px 0 28px;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.error {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--alert-text);
+}
+.submit {
+  width: 100%;
+  margin-top: 4px;
+}
+.noAccount {
+  font-size: 13px;
+  color: var(--ink-muted);
+}

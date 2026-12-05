@@ -1,8 +1,8 @@
-/* The 10 newest timeline entries, in two columns of five, each linking to its record. */
+/* The 10 newest timeline entries, in two columns of five, each linking to its
+   record, with who logged it or moved the deal after its time. */
 
 import type { TimelineEntry } from '../api/types';
-import { TimeText } from '../components/DateText';
-import { EntryIcon, EntryText, entryKindLabel, RecordLink } from '../components/Timeline';
+import { EntryIcon, EntryText, EntryWhen, entryKindLabel, RecordLink } from '../components/Timeline';
 import styles from './Dashboard.module.css';
 
 export function RecentActivity({ entries }: { entries: TimelineEntry[] }) {
@@ -22,7 +22,7 @@ export function RecentActivity({ entries }: { entries: TimelineEntry[] }) {
               {entryKindLabel(entry)} <RecordLink record={entry.record} />
             </div>
           </div>
-          <TimeText value={entry.at} className={styles.actTime} />
+          <EntryWhen entry={entry} />
         </li>
       ))}
     </ol>

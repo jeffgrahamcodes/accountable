@@ -10,6 +10,7 @@ import { LogActivity } from '../components/LogActivity';
 import { Money } from '../components/Money';
 import { PageHeader } from '../components/PageHeader';
 import { MissingRecord, RecordActions } from '../components/RecordActions';
+import { RecordWho } from '../components/RecordWho';
 import { StageChip } from '../components/StageChip';
 import { StatusChip } from '../components/StatusChip';
 import { Timeline } from '../components/Timeline';
@@ -43,6 +44,7 @@ export function ContactPage() {
           ) : null}
           <StatusChip status={contact.status} />
         </div>
+        <RecordWho who={contact} />
       </PageHeader>
 
       <div className={styles.record}>

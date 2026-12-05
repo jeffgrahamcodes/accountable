@@ -43,7 +43,7 @@ Both ends follow these.
   - `DATABASE_URL` is the team's database: Supabase's session pooler connection string (`deploy.md`). When it's set, the backend uses it and ignores `ACCOUNTABLE_DB`. It holds the database password, so it's a secret.
   - `SUPABASE_URL` is the Supabase project's address, `https://<project>.supabase.co`. The frontend signs in there, and the backend checks tokens against the keys published there. The backend won't start without it. `npm run dev:local` and the end-to-end tests point it at the stand-in.
   - `SUPABASE_PUBLISHABLE_KEY` is the project's publishable key, which starts `sb_publishable_`. The frontend sends it with every request to Supabase Auth. It's meant to be public, and it's built into the frontend.
-  - `ACCOUNTABLE_TIMEZONE` is the team's time zone as an IANA name: `America/New_York`, set in `render.yaml` (decision 10). Without it, the backend uses the computer's own time zone.
+  - `ACCOUNTABLE_TIMEZONE` is the team's time zone as an IANA name: `America/New_York`, set in `render.yaml` (decision 10). Without it, the backend uses the computer's own time zone. A name that isn't a time zone stops the backend at start, with a message saying so.
   - `ACCOUNTABLE_DB` is the SQLite file, used when `DATABASE_URL` isn't set. It defaults to `data/accountable.db`. A relative path is taken from the repo root, whatever folder the process starts in, and the folder is created if it's missing.
   - `ACCOUNTABLE_TODAY` is a local date and time, such as `2026-12-03T15:00:00`. It freezes the backend's clock at that moment.
   - `ACCOUNTABLE_API_PORT` tells Vite's proxy where the backend is. It defaults to 8000.

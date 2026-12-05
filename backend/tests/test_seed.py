@@ -1,15 +1,17 @@
 """The sample data's promises: exact counts, believable histories, nothing in the
-future that should be in the past, and the same data each time apart from dates."""
+future that should be in the past, no author, and the same data each time apart
+from dates. The seed rebuilds a local file through the migrations, and never
+touches Postgres."""
 
 from collections import Counter
 from datetime import date, datetime
 from itertools import pairwise
 
 import pytest
-from accountable import clock, db
+from accountable import clock, db, migrate
 from accountable.schema import activities, contacts, deals, organizations, stage_changes
-from accountable.seed import seed
-from sqlalchemy import Column, Integer, MetaData, String, Table, insert, inspect, select
+from accountable.seed import POSTGRES_REFUSAL, RefusedPostgres, main, seed
+from sqlalchemy import Column, Integer, MetaData, String, Table, create_engine, insert, inspect, select
 
 
 def rows(engine, table) -> list[dict]:
@@ -203,3 +205,41 @@ def test_seeding_over_a_database_made_with_an_older_schema_rebuilds_its_tables(t
     columns = {c["name"] for c in inspect(engine).get_columns("deals")}
     assert {"stage", "value", "probability", "close_date", "position"} <= columns
     assert "notes" in {c["name"] for c in inspect(engine).get_columns("organizations")}
+
+
+def test_the_sample_data_has_no_author(sample):
+    for table in ("organizations", "contacts", "deals", "activities"):
+        assert all(row["created_by"] is None and row["updated_by"] is None for row in sample[table]), table
+    assert all(change["changed_by"] is None for change in sample["stage_changes"])
+
+
+def test_seeding_rebuilds_the_tables_through_the_migrations(tmp_path):
+    engine = db.engine_for(tmp_path / "seeded.db")
+    seed("sample", engine)
+    seed("sample", engine)
+    with engine.connect() as conn:
+        assert conn.exec_driver_sql(f"SELECT version_num FROM {migrate.VERSION_TABLE}").scalars().all() == ["0001"]
+    assert "people" in inspect(engine).get_table_names()
+
+
+def test_npm_run_seed_stops_when_database_url_points_at_postgres(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "local.db"
+    seed("sample", db.engine_for(path))
+    before = path.read_bytes()
+    monkeypatch.setenv("DATABASE_URL", "postgresql://team:secret@db.example:5432/postgres")
+    with pytest.raises(SystemExit) as stopped:
+        main(["--db", str(path)])
+    assert stopped.value.code == 1
+    assert capsys.readouterr().err.strip() == POSTGRES_REFUSAL
+    assert POSTGRES_REFUSAL == (
+        "npm run seed only resets the local SQLite file. DATABASE_URL points at Postgres, so nothing was changed."
+    )
+    assert path.read_bytes() == before
+
+
+def test_seed_refuses_a_postgres_engine_without_connecting():
+    connections = []
+    engine = create_engine("postgresql+psycopg://", creator=lambda: connections.append("tried"))
+    with pytest.raises(RefusedPostgres):
+        seed("sample", engine)
+    assert connections == []

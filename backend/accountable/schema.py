@@ -1,8 +1,9 @@
-"""The five tables, their indexes and check constraints, in SQLAlchemy Core.
+"""The six tables, their indexes and check constraints, in SQLAlchemy Core.
+The migrations in backend/migrations/ build them, and a test checks they match.
 
-Foreign keys are declared for Postgres later. SQLite doesn't enforce them
-without a raw setting, so the delete rules in organizations.py, contacts.py
-and deals.py keep the links tidy themselves."""
+Postgres enforces the foreign keys. SQLite doesn't without a raw setting, so
+the delete rules in organizations.py, contacts.py and deals.py keep the links
+tidy themselves."""
 
 from sqlalchemy import (
     Boolean,
@@ -35,6 +36,25 @@ def _stamps() -> list[Column]:
     ]
 
 
+def _who() -> list[Column]:
+    """Who added the record and who last changed it (decision 9). Empty for the sample data."""
+    return [
+        Column("created_by", String, ForeignKey("people.id"), index=True),
+        Column("updated_by", String, ForeignKey("people.id"), index=True),
+    ]
+
+
+# Everyone who has signed in. id is their Supabase user id, from the token's sub.
+people = Table(
+    "people",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("email", String, nullable=False),
+    Column("display_name", String),
+    *_stamps(),
+)
+
+
 organizations = Table(
     "organizations",
     metadata,
@@ -44,6 +64,7 @@ organizations = Table(
     Column("industry", String),
     Column("notes", Text),
     *_stamps(),
+    *_who(),
 )
 Index("ux_organizations_name", func.lower(organizations.c.name), unique=True)
 
@@ -59,6 +80,7 @@ contacts = Table(
     Column("organization_id", Integer, ForeignKey("organizations.id"), index=True),
     _status,
     *_stamps(),
+    *_who(),
     CheckConstraint(_status.in_(STATUSES), name="ck_contacts_status"),
 )
 
@@ -78,6 +100,7 @@ deals = Table(
     Column("close_date", Date, nullable=False),
     Column("position", Integer, nullable=False),
     *_stamps(),
+    *_who(),
     CheckConstraint(_stage.in_(KEYS), name="ck_deals_stage"),
     CheckConstraint(and_(_value >= 0, _value <= 10_000_000), name="ck_deals_value"),
     CheckConstraint(and_(_probability >= 0, _probability <= 100), name="ck_deals_probability"),
@@ -99,6 +122,7 @@ activities = Table(
     Column("follow_up_date", Date, index=True),
     Column("done", Boolean, nullable=False, default=False, server_default=false()),
     *_stamps(),
+    *_who(),
     CheckConstraint(_type.in_(ACTIVITY_TYPES), name="ck_activities_type"),
     CheckConstraint(
         or_(
@@ -119,6 +143,7 @@ stage_changes = Table(
     _from,
     _to,
     Column("changed_at", DateTime, nullable=False, index=True),
+    Column("changed_by", String, ForeignKey("people.id"), index=True),
     *_stamps(),
     CheckConstraint(_from.in_(KEYS), name="ck_stage_changes_from"),
     CheckConstraint(_to.in_(KEYS), name="ck_stage_changes_to"),

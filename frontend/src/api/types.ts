@@ -1,5 +1,6 @@
 /* Types for every API reply. Field names are the API's snake_case. Dates are
-   YYYY-MM-DD; times are ISO 8601 in UTC with a Z. */
+   YYYY-MM-DD; times are ISO 8601 in UTC with a Z. People are given by name: their
+   display name, or their email when they have none. */
 
 export type StageKey = 'new' | 'qualified' | 'proposal' | 'negotiation' | 'won' | 'lost';
 export type OpenStageKey = 'new' | 'qualified' | 'proposal' | 'negotiation';
@@ -70,18 +71,25 @@ export interface Deal {
   late: boolean;
 }
 
-export interface OrganizationDetail extends Organization {
+/** Who added a single record and who last changed it (decision 9). Null for the
+    sample data, and changed_by is null until someone changes the record. */
+export interface Who {
+  added_by: string | null;
+  changed_by: string | null;
+}
+
+export interface OrganizationDetail extends Organization, Who {
   expected_revenue: number;
   won_value_12m: number;
   contacts: Contact[];
   deals: Deal[];
 }
 
-export interface ContactDetail extends Contact {
+export interface ContactDetail extends Contact, Who {
   deals: Deal[];
 }
 
-export interface DealDetail extends Deal {
+export interface DealDetail extends Deal, Who {
   activity_count: number;
   stage_change_count: number;
 }
@@ -115,6 +123,8 @@ export interface ActivityEntry {
   done: boolean;
   follow_up_state: FollowUpState;
   record: RecordRef;
+  /** Who logged it, or null for the sample data. */
+  by: string | null;
 }
 
 export interface StageEntry {
@@ -125,6 +135,8 @@ export interface StageEntry {
   from_stage: StageKey;
   to_stage: StageKey;
   record: RecordRef;
+  /** Who moved the deal, or null for the sample data. */
+  by: string | null;
 }
 
 export type TimelineEntry = ActivityEntry | StageEntry;

@@ -4,6 +4,7 @@ import { useServerDown } from '../api/client';
 import styles from './AppShell.module.css';
 import { ServerDown } from './ServerDown';
 import { Sidebar } from './Sidebar';
+import { TopBar } from './TopBar';
 
 export function AppShell() {
   const serverDown = useServerDown();
@@ -14,7 +15,10 @@ export function AppShell() {
   return (
     <div className={styles.shell}>
       <Sidebar />
-      <main className={styles.main}>{content}</main>
+      <main className={styles.main}>
+        <TopBar />
+        {content}
+      </main>
     </div>
   );
 }

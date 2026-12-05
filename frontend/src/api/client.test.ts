@@ -1,11 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { stubFetch } from '../test/render';
+import { endSession, useEndMessage, useSession } from '../lib/auth';
+import { PRIYA, signInAs, stubFetch, testSession, TOM } from '../test/render';
 import { api, ApiError, errorMessage, markServerDown, ServerUnreachableError, useServerDown } from './client';
 
 afterEach(() => vi.unstubAllGlobals());
 
-const UNREACHABLE = "Can't reach the Accountable server. Check it's still running, then refresh.";
+const UNREACHABLE = "Can't reach the Accountable server. Check your internet connection, then refresh.";
 
 /* A fetch that answers every request with this status and body text. */
 function replyWith(status: number, body: string | null) {
@@ -28,7 +29,10 @@ describe('a request', () => {
       { method: 'POST', path: '/activities/5/done', body: {} },
     ]);
     const [, init] = vi.mocked(fetch).mock.calls[0];
-    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' });
+    expect(init?.headers).toEqual({
+      Authorization: `Bearer ${testSession(PRIYA).access_token}`,
+      'Content-Type': 'application/json',
+    });
   });
 
   it('gives nothing back for an empty reply', async () => {
@@ -85,5 +89,38 @@ describe('the server-down flag', () => {
     expect(result.current).toBe(true);
     act(() => markServerDown());
     expect(result.current).toBe(true);
+  });
+});
+
+describe('the session', () => {
+  it("sends the signed-in person's access token with every request", async () => {
+    stubFetch(() => []);
+    signInAs(testSession(TOM));
+    await api.get('/organizations');
+    await api.delete('/deals/5');
+    const sent = vi.mocked(fetch).mock.calls.map(([, init]) => (init?.headers as Record<string, string>).Authorization);
+    expect(sent).toEqual([`Bearer ${testSession(TOM).access_token}`, `Bearer ${testSession(TOM).access_token}`]);
+  });
+
+  it('sends nothing while signed out', async () => {
+    const calls = stubFetch();
+    endSession(null);
+    await expect(api.get('/organizations')).rejects.toMatchObject({ status: 401, message: 'Sign in to continue.' });
+    expect(calls).toEqual([]);
+  });
+
+  it('ends the session on a 401, with its message, and stops there', async () => {
+    replyWith(401, JSON.stringify({ message: 'Sign in to continue.' }));
+    const session = renderHook(() => ({ session: useSession(), message: useEndMessage() })).result;
+    const error = await api.get('/organizations').catch((e: unknown) => e);
+    expect(error).toMatchObject({ status: 401, message: 'Sign in to continue.' });
+    expect(session.current).toEqual({ session: null, message: 'Sign in to continue.' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends the session on a 401 without the error shape too', async () => {
+    replyWith(401, 'Unauthorized');
+    await expect(api.get('/organizations')).rejects.toMatchObject({ status: 401, message: 'Sign in to continue.' });
+    expect(renderHook(() => useSession()).result.current).toBeNull();
   });
 });

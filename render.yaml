@@ -1,0 +1,29 @@
+# Render's description of Accountable's one web service (docs/specs/deploy.md).
+# Each deploy installs the packages, builds the frontend, then starts the backend,
+# which runs any migrations that haven't run and serves the frontend and the API.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    # The region nearest the Supabase project, so each database query is a short hop.
+    # Change it to match the project's region when creating the service.
+    region: virginia
+    branch: main
+    autoDeploy: true
+    # node --version shows in the build log that the Python runtime has Node 24 or later (plan, Risk 14).
+    buildCommand: node --version && npm ci && uv sync --frozen --no-dev && npm run build
+    startCommand: uv run --no-dev uvicorn accountable.main:built_app --factory --host 0.0.0.0 --port $PORT
+    envVars:
+      # Entered in Render's dashboard, never written here. DATABASE_URL holds the database password.
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      # The team's time zone (decision 10). It isn't secret.
+      - key: ACCOUNTABLE_TIMEZONE
+        value: America/New_York
+      - key: NODE_VERSION
+        value: '24'

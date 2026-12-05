@@ -1,6 +1,7 @@
 /* The full volume (500 organizations, 2,000 contacts, 1,000 deals and 10,000
    activities): every page shows its data within 1 second, search and sort respond
-   within a tenth of a second, and a dropped card's totals change at once.
+   within a tenth of a second, a dropped card's totals change at once, and the top
+   bar's search shows its results within 0.3 seconds of the last key.
    Pages are timed after one warm-up visit, because the first load in a session
    prepares the app's modules. Search, sort and drop are measured inside the page,
    so Playwright's own overhead doesn't count. */
@@ -90,6 +91,48 @@ test('at full volume, pages show their data within 1 second and tables respond w
   }
   console.log('Search and sort (ms):', tableTimings);
   for (const [what, ms] of Object.entries(tableTimings)) expect(ms, `${what} took ${ms}ms`).toBeLessThan(100);
+});
+
+/* Types the whole text into the top bar's search at once, as its last key, and
+   times it until its results show and paint. The box starts empty. */
+async function timeTopBarSearch(page: Page, text: string) {
+  return page.evaluate(async (query) => {
+    const input = document.querySelector<HTMLInputElement>(
+      'input[aria-label="Search organizations, contacts and deals"]',
+    )!;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    const type = (value: string) => {
+      setValue.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const shown = () => document.querySelector('[cmdk-item]') !== null;
+    const until = (done: () => boolean) =>
+      new Promise<void>((resolve) => {
+        const check = () => (done() ? resolve() : requestAnimationFrame(check));
+        check();
+      });
+    input.focus();
+    type('');
+    await until(() => !shown());
+    const start = performance.now();
+    type(query);
+    await until(shown);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    return performance.now() - start;
+  }, text);
+}
+
+test("at full volume, the top bar's search shows its results within 0.3 seconds of the last key", async ({ page }) => {
+  seed('full');
+  await page.goto('/contacts');
+  await expect(page.getByRole('heading', { name: '2,000 contacts' })).toBeVisible();
+  await timeTopBarSearch(page, 'dawson'); // warm-up
+  const timings: Record<string, number> = {};
+  for (const text of ['alder', 'son', 'an', 'implementation']) {
+    timings[text] = Math.round(await timeTopBarSearch(page, text));
+  }
+  console.log("Top bar's search (ms):", timings);
+  for (const [text, ms] of Object.entries(timings)) expect(ms, `"${text}" took ${ms}ms`).toBeLessThan(300);
 });
 
 test("at full volume, a dropped card's totals change at once", async ({ page }) => {

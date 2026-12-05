@@ -14,7 +14,7 @@ Part of the spec: `docs/spec.md` sums up the whole product, defines its terms an
 ### Worth knowing
 
 - **No raw SQL, and foreign keys.** SQLite doesn't enforce foreign keys unless a raw setting is sent on each connection, so the backend applies every delete rule itself, in one transaction, with SQLAlchemy Core. Postgres enforces the declared foreign keys as well, so a race the backend's own checks miss, such as a deal added to an organization while someone else deletes it, is refused with 409 rather than saving a broken link.
-- **Two databases, one code path.** The backend runs the same SQLAlchemy Core statements on Postgres and SQLite. The tests run on SQLite only, so the places where the two differ are kept few and named: how a connection is made, migrations, row level security (`security.md`), search's `lower()` (`search.md`) and locking the columns during a move (`pipeline.md`).
+- **Two databases, one code path.** The backend runs the same SQLAlchemy Core statements on Postgres and SQLite. The tests run on SQLite only, so the places where the two differ are kept few and named: how a connection is made, migrations, row level security (`security.md`), search's `lower()` (`search.md`), locking the columns during a move (`pipeline.md`), and moving each id sequence past the sample data's ids, which it sets itself (`sample-data.md`).
 
 ---
 
@@ -44,6 +44,8 @@ package.json            npm scripts; frontend/ is an npm workspace
 pyproject.toml, uv.lock
 render.yaml             Render's description of the web service
 scripts/dev.mjs         first-run installs, then starts both servers: on Supabase, or with --local on the local file and the stand-in sign-in
+scripts/env.mjs         reads the Supabase settings from the environment or .env, for the commands that use Supabase
+scripts/build.mjs       npm run build: builds the frontend into frontend/dist/
 scripts/start.mjs       npm start: builds the frontend and runs the built app the way Render does
 scripts/stand-in-auth.mjs  a stand-in for Supabase Auth, for npm run dev:local and the end-to-end tests
 scripts/wait-for-api.mjs  waits for the backend, so the browser opens on a working app
