@@ -169,6 +169,8 @@ AGENTS.md says to read `docs/spec.md` first, then only the area files a change t
 
 Three code comments still point at sections of the old `spec.md` (`frontend/src/styles/tokens.css`, `frontend/src/styles/tokens.test.ts` and `e2e/theme.spec.ts`). They're left for a change that touches that code.
 
-## Multi-user: spec written, in review
+## Multi-user: spec and plan written, in review
 
-`docs/changes/multi-user/intent.md` is agreed. The spec now describes the product with sign-in, search, the user menu and Render: three new area files (`auth.md`, `search.md`, `deploy.md`), four new decisions (9 to 12), and changes to the other area files. No plan or code yet.
+`docs/changes/multi-user/intent.md` is agreed. The spec now describes the product with sign-in, search, the user menu and Render: three new area files (`auth.md`, `search.md`, `deploy.md`), four new decisions (9 to 12), and changes to the other area files.
+
+`docs/changes/multi-user/plan.md` groups the files into ten parts that don't share a file, and orders the work in four phases: sign-in and the database, search, the user menu, then Render. It lists seven departures from the spec to agree before the build. No code yet.
