@@ -21,7 +21,9 @@ interface Deal {
 const timeline = (page: Page) => page.getByRole('list', { name: 'Timeline' });
 const recent = (page: Page) => page.getByRole('list', { name: 'Recent activity' });
 
-test('a call with a follow-up logged on a contact tops their timeline and shows on the dashboard until marked done', async ({ page }) => {
+test('a call with a follow-up logged on a contact tops their timeline and shows on the dashboard until marked done', async ({
+  page,
+}) => {
   const contact = (await apiGet<Contact[]>(page, '/contacts')).find((c) => c.status === 'lead')!;
   await page.goto(`/contacts/${contact.id}`);
   await expect(page.getByRole('heading', { level: 1, name: contact.name })).toBeVisible();
@@ -61,7 +63,9 @@ test('a call with a follow-up logged on a contact tops their timeline and shows 
   await expect(entry).toContainText('Due');
 });
 
-test("a stage change shows on the deal's timeline, its main contact's and its organization's, and in recent activity", async ({ page }) => {
+test("a stage change shows on the deal's timeline, its main contact's and its organization's, and in recent activity", async ({
+  page,
+}) => {
   const deal = (await apiGet<Deal[]>(page, '/deals')).find((d) => d.stage === 'proposal' && d.contact_id && !d.late)!;
   await page.goto(`/deals/${deal.id}`);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();

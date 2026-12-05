@@ -2,9 +2,8 @@
 can't reach it by pointing its own domain at 127.0.0.1 (DNS rebinding)."""
 
 import pytest
-from fastapi.testclient import TestClient
-
 from accountable.main import app
+from fastapi.testclient import TestClient
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1:8000", "localhost:5173", "[::1]:8000"])

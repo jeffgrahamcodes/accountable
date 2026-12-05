@@ -285,7 +285,8 @@ The salesperson is an account executive at a small B2B software company, selling
 - **Saved data.** The data lives in one SQLite file, `data/accountable.db`, which git ignores. Every change is saved when it's made and is still there after a refresh or a restart.
 - **First start.** When the file doesn't exist, the backend creates it and fills it with the sample data before it answers any request.
 - **`npm run seed`** replaces all the data with fresh sample data, without asking. It works while the app is running, and the next refresh shows the new data.
-- **`npm test`** runs every test and fails if any test fails. The tests use their own ports and database file and never touch yours, so they work while `npm run dev` is running.
+- **`npm test`** runs every test and fails if any test fails, or if unit test coverage is under 80%. The tests use their own ports and database file and never touch yours, so they work while `npm run dev` is running.
+- **`npm run check`** runs the code checks (Prettier, ESLint, tsc, ruff, ty, a complexity limit of 15 per function and gitleaks), then `npm test`, and fails if any fails. `npm run check:quick` leaves out the end-to-end tests, and `npm run format` fixes the formatting.
 - **No internet** is needed once the app is installed.
 
 ## Quality
@@ -327,7 +328,10 @@ package.json            npm scripts; frontend/ is an npm workspace
 pyproject.toml, uv.lock
 scripts/dev.mjs         first-run installs, then starts both servers
 scripts/wait-for-api.mjs  waits for the backend, so the browser opens on a working app
-scripts/test.mjs        runs the three test suites in turn and prints a summary
+scripts/steps.mjs       runs commands in turn and prints a PASS or FAIL summary
+scripts/test.mjs        npm test: the three test suites
+scripts/check.mjs       npm run check: the code checks, then the test suites
+eslint.config.js, .prettierrc.json, .gitleaks.toml  the frontend lint and format rules, and the secrets scan
 backend/accountable/    the FastAPI app: database, rules, API, sample data
 backend/tests/          pytest
 frontend/               the React app, with its Vitest tests beside the code
@@ -702,11 +706,11 @@ The shell and dashboard follow mockup A (`docs/mockups/a-dashboard.png`), and th
 - **Every input is checked** by Pydantic, and every database statement is built by SQLAlchemy Core, never from strings.
 - **Shown text is escaped** by React, and no stored text is ever rendered as HTML.
 - **Website links** are only `http` or `https`, and they open with `rel="noopener noreferrer"`. Email addresses are encoded into their mailto links, so an address can't add fields such as `cc` or `subject`.
-- **No secrets.** Accountable has no secrets or keys.
+- **No secrets.** Accountable has no secrets or keys. `npm run check` scans the git history and the working tree with gitleaks; only the git-ignored `.env` may hold secrets.
 
 ## Testing
 
-`npm test` runs three suites in turn, carrying on after a failure, then prints a PASS or FAIL summary and exits 1 if any failed.
+`npm test` runs three suites in turn, carrying on after a failure, then prints a PASS or FAIL summary and exits 1 if any failed. The backend and frontend unit tests must each cover at least 80% of their code (statements and branches for the backend; statements, branches, functions and lines for the frontend).
 
 ### Backend unit tests (pytest, `backend/tests/`)
 
@@ -716,7 +720,7 @@ Each test gets a fresh database file in a temporary folder, and today fixed at T
 |---|---|
 | `test_meta.py` | Today's date and the six stages with their labels and usual probabilities |
 | `test_records.py` | Create, read, list, update and delete for each record; the lists' figures; lateness |
-| `test_validation.py` | Required fields, ranges, emails, stages and statuses give 422 with their messages; websites; duplicate names give 409; unknown ids give 404; an activity on both or neither record |
+| `test_validation.py` | Required fields, ranges, emails, stages and statuses give 422 with their messages; a null for a field every record needs; websites; duplicate names give 409; unknown ids give 404; an activity on both or neither record |
 | `test_main_contact.py` | Decision 3 |
 | `test_deletes.py` | Each delete rule, with no row left pointing to a deleted record |
 | `test_stage_changes.py` | Probabilities, close dates (decision 4), stage-change entries, and the form's own probability and close date |
@@ -732,16 +736,34 @@ Each test gets a fresh database file in a temporary folder, and today fixed at T
 
 | File | Covers |
 |---|---|
-| `lib/format.test.ts` | Money, axis money, dates, timeline times and mailto links |
+| `lib/format.test.ts` | Money, axis money, counts and percentages, dates, months, timeline times, date and time fields, and mailto links |
 | `lib/expected.test.ts` | The same expected-revenue cases as `test_dashboard.py` |
-| `lib/board.test.ts` | Moving cards between and within columns, the totals, and undoing one move on its own |
-| `api/hooks.test.ts` | Undoing one follow-up marked done, leaving the others |
+| `lib/board.test.ts` | Moving cards between and within columns, the stage, probability and lateness a move gives, the totals, and undoing one move on its own |
+| `lib/meta.test.tsx` | The stages and statuses from the server, and the fallbacks before it answers |
+| `lib/validation.test.ts` | Money typed into the value field, emails, websites and optional text |
+| `lib/motion.test.ts` | Following the system's reduce-motion setting |
+| `api/client.test.ts` | JSON requests and replies, error messages, and the server-down flag |
+| `api/queryClient.test.ts` | What a change marks stale, and no retries on an error reply |
+| `api/hooks.test.ts` | Fetching a record only when wanted, saving activities, a follow-up marked done at once and put back on failure, and undoing one follow-up marked done |
+| `App.test.tsx`, `main.test.tsx` | Every address, Page not found, the sidebar's links, waiting for the server's today, and starting on the dashboard |
+| `components/AppShell.test.tsx`, `components/ServerDown.test.tsx` | The server-down message after three failed tries |
 | `components/DataTable.test.tsx` | Search, the count, sort, the empty state, filter counts and the search-all offer |
 | `components/forms.test.tsx` | Each form's checks, the main contact picker and decision 3, stage defaults, context, duplicate names, the value field, and Log activity's time |
+| `components/RecordDialog.test.tsx` | Focus on the first field, Escape and Cancel, saving once, labels, and errors beside their field |
+| `components/formErrors.test.ts` | Where a failed save's messages go |
 | `components/DeleteDialog.test.tsx` | Each record's wording with real counts, zero counts left out, Close only when blocked, and focus |
-| `components/Timeline.test.tsx` | The done checkbox changes at once and goes back on failure |
+| `components/Timeline.test.tsx` | Loading and empty states, editing and deleting an activity, and the done checkbox changing at once and going back on failure |
 | `components/Sidebar.test.tsx` | The five sections in order, with the current one marked |
+| `components/chips.test.tsx` and the other small components | Stage, status and Late labels, the stage progress, money, dates and times, counting figures, figure tiles and page headers |
+| `pages/Organizations.test.tsx`, `pages/Contacts.test.tsx`, `pages/Deals.test.tsx` | Each table's columns, links, filters, search and sort, and adding, editing and deleting from it |
+| `pages/OrganizationPage.test.tsx`, `pages/ContactPage.test.tsx`, `pages/DealPage.test.tsx` | Each record page's header, figures, details, short tables and timeline, and its add, edit, delete and Log activity |
+| `pages/Dashboard.test.tsx` | The figures, the panel titles, a follow-up marked done, and Add deal |
+| `pages/Pipeline.test.tsx`, `pages/NotFound.test.tsx` | The board page while it loads, and an unknown address |
+| `pipeline/Board.test.tsx` | The columns, totals and cards, opening a deal by click and Enter, adding in a column, and keyboard moves |
+| `pipeline/useBoardMove.test.tsx` | A move shown at once and then sent, quick moves sent in order, and a failed move put back on its own |
 | `dashboard/FollowUps.test.tsx` | The three groups in order, and the empty message |
+| `dashboard/RevenueLine.test.tsx`, `dashboard/WonLostBars.test.tsx` | Month labels, the highest and current month, and the exact figures on hover and from the keyboard |
+| `dashboard/Funnel.test.tsx`, `dashboard/OpenPipeline.test.tsx`, `dashboard/RecentActivity.test.tsx` | The funnel's shares, the open pipeline's link to the board, and recent activity |
 
 ### End-to-end tests (Playwright Test, installed Chrome, `e2e/`)
 

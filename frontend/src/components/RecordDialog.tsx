@@ -8,11 +8,13 @@ import styles from './RecordDialog.module.css';
 interface Props {
   title: string;
   description: string;
+  /** The id of the field that has focus when the dialog opens. */
+  initialFocusId: string;
   onClose: () => void;
   children: ReactNode;
 }
 
-export function RecordDialog({ title, description, onClose, children }: Props) {
+export function RecordDialog({ title, description, initialFocusId, onClose, children }: Props) {
   return (
     <Dialog.Root
       open
@@ -22,7 +24,14 @@ export function RecordDialog({ title, description, onClose, children }: Props) {
     >
       <Dialog.Portal>
         <Dialog.Overlay className={styles.overlay}>
-          <Dialog.Content className={styles.content}>
+          <Dialog.Content
+            className={styles.content}
+            onOpenAutoFocus={(event) => {
+              // Radix's default would focus the first field and select its text.
+              event.preventDefault();
+              document.getElementById(initialFocusId)?.focus();
+            }}
+          >
             <Dialog.Title className={styles.title}>{title}</Dialog.Title>
             <Dialog.Description className={styles.description}>{description}</Dialog.Description>
             {children}

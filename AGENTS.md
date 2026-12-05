@@ -14,9 +14,24 @@ Each change has a folder, `docs/changes/<branch name>/`, holding its `intent.md`
 
 Update `docs/STATUS.md` when you finish a piece of work. When a change adds or changes behavior, update `docs/spec.md` in the same change, so it still describes the whole product.
 
+## Checks
+
+`npm run check` runs every check and exits 1 if any fail. Run it before calling a piece of work done, and fix what it finds without weakening a rule (no disable comments, ignores or lowered thresholds); if a rule doesn't suit the code, ask first.
+
+It runs, in turn and carrying on after a failure, then prints a PASS or FAIL summary:
+
+- Prettier and ESLint (typescript-eslint, React Hooks and jsx-a11y recommended rules) for the frontend, e2e tests and scripts
+- ruff format and ruff check for the backend
+- A maximum cyclomatic complexity of 15 per function: ESLint's `complexity` and ruff's C901
+- tsc for the frontend and ty for the backend
+- gitleaks over the git history and the working tree, allowing the git-ignored `.env` (`.gitleaks.toml`)
+- `npm test`, with at least 80% unit test coverage for the backend and the frontend
+
+`npm run check:quick` runs the same without the end-to-end tests. `npm run format` fixes the formatting.
+
 ## Tests
 
-`npm test` runs every test and exits 1 if any fail. Run it before calling a piece of work done.
+`npm test` runs every test and exits 1 if any fail, or if unit test coverage is under 80%.
 
 It runs three suites in turn, carrying on after a failure, then prints a PASS or FAIL summary:
 

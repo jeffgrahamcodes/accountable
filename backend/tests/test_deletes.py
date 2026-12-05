@@ -1,8 +1,7 @@
 """The delete rules, each in one transaction, with no row left pointing at a deleted record."""
 
-from sqlalchemy import select
-
 from accountable.schema import activities, contacts, deals, organizations, stage_changes
+from sqlalchemy import select
 
 
 def orphans(engine) -> list[str]:

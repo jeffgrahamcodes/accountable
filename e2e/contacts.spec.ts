@@ -79,7 +79,11 @@ test('delete keeps their deals, with no main contact', async ({ page }) => {
 
   await openTable(page, '/contacts', '180 contacts');
   await search(page, 'contacts', person.name);
-  await row(page, person.name).first().getByRole('button', { name: `Delete ${person.name}` }).first().click();
+  await row(page, person.name)
+    .first()
+    .getByRole('button', { name: `Delete ${person.name}` })
+    .first()
+    .click();
   await expect(page.getByRole('alertdialog')).toContainText(
     `Their ${person.deal_count} deals will be kept, with no main contact.`,
   );

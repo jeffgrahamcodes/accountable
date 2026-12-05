@@ -14,6 +14,16 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm run dev` starts the backend and the frontend together
 - `npm test` runs all the tests and fails if any test fails
 - `npm run seed` resets the database to the sample data
+- `npm run check` runs every check below and every test, and fails if any fails; `npm run check:quick` leaves out the end-to-end tests
+- `npm run format` fixes the formatting
+
+Code checks:
+
+1. Prettier and ESLint (typescript-eslint, React Hooks and jsx-a11y recommended rules) for the TypeScript, and tsc
+2. ruff (format and check) and ty for the Python
+3. A maximum cyclomatic complexity of 15 per function, in both languages
+4. gitleaks for secrets, over the git history and the working tree
+5. At least 80% unit test coverage for the backend (pytest-cov) and the frontend (Vitest's v8 coverage)
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 

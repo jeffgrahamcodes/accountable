@@ -2,35 +2,35 @@
    The fonts are bundled with Fontsource in main.tsx, so they work offline. */
 
 :root {
-  --bg: #F0F4F5;
-  --panel: #FFFFFF;
-  --ink: #073B4C;
-  --ink-muted: #456C79;
-  --ink-faint: #6A8994;
-  --line: #E3EAEC;
-  --tint: #F5F8F9;
+  --bg: #f0f4f5;
+  --panel: #ffffff;
+  --ink: #073b4c;
+  --ink-muted: #456c79;
+  --ink-faint: #6a8994;
+  --line: #e3eaec;
+  --tint: #f5f8f9;
 
-  --primary: #06D6A0;
-  --secondary: #FFC145;
-  --tertiary: #F78C6B;
-  --info: #118AB2;
-  --alert: #EF476F;
-  --mist: #CDD8DB;
-  --midnight: #073B4C;
+  --primary: #06d6a0;
+  --secondary: #ffc145;
+  --tertiary: #f78c6b;
+  --info: #118ab2;
+  --alert: #ef476f;
+  --mist: #cdd8db;
+  --midnight: #073b4c;
 
-  --primary-text: #037C5D;
-  --secondary-text: #8A6825;
-  --tertiary-text: #A15B46;
-  --info-text: #0F7799;
-  --alert-text: #C43A5B;
+  --primary-text: #037c5d;
+  --secondary-text: #8a6825;
+  --tertiary-text: #a15b46;
+  --info-text: #0f7799;
+  --alert-text: #c43a5b;
 
   --sans: 'Instrument Sans', system-ui, sans-serif;
   --serif: 'Instrument Serif', Georgia, serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  --shadow: 0 1px 2px rgba(7, 59, 76, .04), 0 2px 12px rgba(7, 59, 76, .05);
-  --shadow-card: 0 1px 2px rgba(7, 59, 76, .06), 0 1px 6px rgba(7, 59, 76, .04);
-  --shadow-lift: 0 14px 32px rgba(7, 59, 76, .20), 0 2px 6px rgba(7, 59, 76, .10);
+  --shadow: 0 1px 2px rgba(7, 59, 76, 0.04), 0 2px 12px rgba(7, 59, 76, 0.05);
+  --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.06), 0 1px 6px rgba(7, 59, 76, 0.04);
+  --shadow-lift: 0 14px 32px rgba(7, 59, 76, 0.2), 0 2px 6px rgba(7, 59, 76, 0.1);
 
   /* Stage colors (spec decision 1) and their text on the fill. */
   --stage-new: var(--info);

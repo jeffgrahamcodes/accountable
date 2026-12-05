@@ -14,7 +14,10 @@ const item = (id: number, description: string, date: string, kind: 'deal' | 'con
 });
 
 const groups: Dashboard['follow_ups'] = {
-  overdue: [item(1, 'Send revised pricing', '2026-11-20'), item(2, 'Check in after budget meeting', '2026-11-23', 'contact')],
+  overdue: [
+    item(1, 'Send revised pricing', '2026-11-20'),
+    item(2, 'Check in after budget meeting', '2026-11-23', 'contact'),
+  ],
   today: [item(3, 'Send the kickoff agenda', '2026-12-03')],
   next: [item(4, 'Confirm the seat count', '2026-12-07'), item(5, 'Check on legal review', '2026-12-10')],
 };
@@ -25,7 +28,11 @@ describe('FollowUps', () => {
     const sections = screen.getAllByRole('region');
     expect(sections.map((s) => s.getAttribute('aria-label'))).toEqual(['Overdue', 'Today', 'Next 7 days']);
     expect(within(sections[0]).getByRole('heading')).toHaveTextContent('Overdue 2');
-    expect(within(sections[0]).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    expect(
+      within(sections[0])
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([
       expect.stringContaining('Send revised pricing'),
       expect.stringContaining('Check in after budget meeting'),
     ]);

@@ -50,7 +50,11 @@ export function DealPage() {
               <FigureTile
                 plain
                 label="Expected revenue"
-                value={<Money value={isOpenStage(deal.stage) ? deal.expected_revenue : deal.stage === 'won' ? deal.value : 0} />}
+                value={
+                  <Money
+                    value={isOpenStage(deal.stage) ? deal.expected_revenue : deal.stage === 'won' ? deal.value : 0}
+                  />
+                }
               />
               <FigureTile
                 plain

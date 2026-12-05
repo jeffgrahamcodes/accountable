@@ -17,9 +17,7 @@ export const TYPE_ICONS = { note: StickyNote, call: Phone, email: Mail };
 export const activitySchema = z.object({
   type: z.enum(ACTIVITY_TYPES, { error: 'Pick a type: note, call or email' }),
   description: z.string().trim().min(1, 'Enter a description'),
-  occurred_at: z
-    .string()
-    .refine((v) => v !== '' && !Number.isNaN(new Date(v).getTime()), 'Enter a date and time'),
+  occurred_at: z.string().refine((v) => v !== '' && !Number.isNaN(new Date(v).getTime()), 'Enter a date and time'),
   follow_up_date: z.string(),
 });
 
@@ -82,6 +80,7 @@ export function ActivityForm({ activity, onClose }: { activity: ActivityEntry; o
     <RecordDialog
       title={`Edit ${TYPE_LABELS[activity.type].toLowerCase()}`}
       description={`${activity.record.kind === 'deal' ? 'On' : 'With'} ${activity.record.name}.`}
+      initialFocusId="activity-description"
       onClose={onClose}
     >
       <form className={formStyles.form} onSubmit={submit} noValidate>
@@ -93,7 +92,6 @@ export function ActivityForm({ activity, onClose }: { activity: ActivityEntry; o
             id="activity-description"
             className="input"
             rows={3}
-            autoFocus
             aria-invalid={Boolean(errors.description) || undefined}
             {...form.register('description')}
           />

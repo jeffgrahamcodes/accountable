@@ -89,15 +89,13 @@ export function DataTable<T>({
 
   const columnDefs = useMemo<ColumnDef<T>[]>(
     () => [
-      ...columns.map(
-        (c): ColumnDef<T> => ({
-          id: c.id,
-          accessorFn: (row) => c.sortValue?.(row) ?? undefined,
-          enableSorting: Boolean(c.sortValue),
-          sortingFn: c.sort === 'number' ? 'basic' : 'alphanumeric',
-          sortUndefined: 'last',
-        }),
-      ),
+      ...columns.map((c): ColumnDef<T> => ({
+        id: c.id,
+        accessorFn: (row) => c.sortValue?.(row) ?? undefined,
+        enableSorting: Boolean(c.sortValue),
+        sortingFn: c.sort === 'number' ? 'basic' : 'alphanumeric',
+        sortUndefined: 'last',
+      })),
       { id: '_search', accessorFn: (row) => texts.get(rowKey(row)) ?? '' },
     ],
     [columns, texts, rowKey],
@@ -133,28 +131,6 @@ export function DataTable<T>({
 
   const isOwnControl = (event: MouseEvent | KeyboardEvent) =>
     (event.target as HTMLElement).closest('a, button, input') !== null;
-
-  let empty: ReactNode = null;
-  if (!loading && count === 0) {
-    const what = chosen?.noun ?? noun.many;
-    if (query.trim()) {
-      empty = (
-        <EmptyState>
-          No {what} match "{query.trim()}".
-          {/* Offered only when some record outside the chosen filter matches. */}
-          {searchAll && chosen && filter && chosen.key !== 'all' && searched.length > 0 ? (
-            <div className={styles.emptyAction}>
-              <button type="button" className="btn btn-secondary" onClick={searchAll.onClick}>
-                {searchAll.label}
-              </button>
-            </div>
-          ) : null}
-        </EmptyState>
-      );
-    } else {
-      empty = <EmptyState>No {what} yet.</EmptyState>;
-    }
-  }
 
   return (
     <section className={styles.panel} aria-label={noun.many}>
@@ -249,7 +225,12 @@ export function DataTable<T>({
                     </td>
                   ))}
                   <td className={`${styles.td} ${styles.actions}`}>
-                    <button type="button" className="icon-btn" aria-label={`Edit ${label}`} onClick={() => onEdit(record)}>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Edit ${label}`}
+                      onClick={() => onEdit(record)}
+                    >
                       <Pencil aria-hidden="true" />
                     </button>
                     <button
@@ -266,8 +247,41 @@ export function DataTable<T>({
             })}
           </tbody>
         </table>
-        {empty}
+        {!loading && count === 0 ? (
+          <NoRows
+            what={chosen?.noun ?? noun.many}
+            query={query}
+            searchAll={searchAll}
+            matchesOutsideFilter={chosen !== undefined && chosen.key !== 'all' && searched.length > 0}
+          />
+        ) : null}
       </div>
     </section>
+  );
+}
+
+interface NoRowsProps {
+  /** How to name the records, such as "open deals". */
+  what: string;
+  query: string;
+  searchAll?: { label: string; onClick: () => void };
+  /** Whether the search finds some record outside the chosen filter. */
+  matchesOutsideFilter: boolean;
+}
+
+function NoRows({ what, query, searchAll, matchesOutsideFilter }: NoRowsProps) {
+  const search = query.trim();
+  if (!search) return <EmptyState>No {what} yet.</EmptyState>;
+  return (
+    <EmptyState>
+      No {what} match "{search}".
+      {searchAll && matchesOutsideFilter ? (
+        <div className={styles.emptyAction}>
+          <button type="button" className="btn btn-secondary" onClick={searchAll.onClick}>
+            {searchAll.label}
+          </button>
+        </div>
+      ) : null}
+    </EmptyState>
   );
 }

@@ -40,12 +40,15 @@ async function timeSearch(page: Page, text: string) {
 /* Clicks a column heading inside the page and times it until the table is sorted by it and painted. */
 async function timeSort(page: Page, column: string) {
   return page.evaluate(async (name) => {
-    const button = [...document.querySelectorAll<HTMLButtonElement>('th button')].find((b) => b.textContent?.trim() === name)!;
+    const button = [...document.querySelectorAll<HTMLButtonElement>('th button')].find(
+      (b) => b.textContent?.trim() === name,
+    )!;
     const heading = button.closest('th')!;
     const start = performance.now();
     button.click();
     await new Promise<void>((resolve) => {
-      const check = () => (heading.getAttribute('aria-sort') === 'ascending' ? resolve() : requestAnimationFrame(check));
+      const check = () =>
+        heading.getAttribute('aria-sort') === 'ascending' ? resolve() : requestAnimationFrame(check);
       check();
     });
     await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -101,7 +104,11 @@ test("at full volume, a dropped card's totals change at once", async ({ page }) 
     document.addEventListener('pointerup', () => (w.__drop = performance.now()), { capture: true, once: true });
     new MutationObserver(() => {
       if (w.__drop !== null && w.__change === null) w.__change = performance.now();
-    }).observe(document.querySelector('[data-testid="board-totals"]')!, { subtree: true, childList: true, characterData: true });
+    }).observe(document.querySelector('[data-testid="board-totals"]')!, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
   });
 
   const source = page.locator('section[data-stage="negotiation"] [data-deal-id]').first();

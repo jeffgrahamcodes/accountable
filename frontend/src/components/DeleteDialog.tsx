@@ -35,14 +35,17 @@ export function organizationWording(org: Pick<OrganizationDetail, 'name' | 'cont
     };
   }
   const lines = [`Delete ${org.name}?`];
-  if (org.contact_count > 0) lines.push(`Its ${plural(org.contact_count, 'contact')} will be kept, with no organization.`);
+  if (org.contact_count > 0)
+    lines.push(`Its ${plural(org.contact_count, 'contact')} will be kept, with no organization.`);
   return { blocked: false, lines };
 }
 
 export function contactWording(contact: Pick<ContactDetail, 'name' | 'deal_count' | 'activity_count'>) {
   const lines = [`Delete ${contact.name}?`];
-  if (contact.deal_count > 0) lines.push(`Their ${plural(contact.deal_count, 'deal')} will be kept, with no main contact.`);
-  if (contact.activity_count > 0) lines.push(`Their ${plural(contact.activity_count, 'activity', 'activities')} will be deleted.`);
+  if (contact.deal_count > 0)
+    lines.push(`Their ${plural(contact.deal_count, 'deal')} will be kept, with no main contact.`);
+  if (contact.activity_count > 0)
+    lines.push(`Their ${plural(contact.activity_count, 'activity', 'activities')} will be deleted.`);
   return { blocked: false, lines };
 }
 
@@ -55,27 +58,40 @@ export function dealWording(deal: Pick<DealDetail, 'name' | 'activity_count' | '
   return { blocked: false, lines };
 }
 
-export function DeleteDialog({ target, onClose, onDeleted }: Props) {
+interface Wording {
+  blocked: boolean;
+  lines: string[];
+}
+
+const NOUNS = { organization: 'Organization', contact: 'Contact', deal: 'Deal', activity: 'Activity' };
+
+/** What the dialog says, or null while the record's counts load. */
+function useWording(target: DeleteTarget): Wording | null {
   const today = useToday();
-  const isRecord = target.kind !== 'activity';
-  const recordId = target.id;
-  const org = useOrganization(recordId, target.kind === 'organization');
-  const contact = useContact(recordId, target.kind === 'contact');
-  const deal = useDeal(recordId, target.kind === 'deal');
-  const removeRecord = useDeleteRecord(isRecord ? target.kind : 'deal', recordId);
+  const org = useOrganization(target.id, target.kind === 'organization');
+  const contact = useContact(target.id, target.kind === 'contact');
+  const deal = useDeal(target.id, target.kind === 'deal');
+  switch (target.kind) {
+    case 'organization':
+      return org.data ? organizationWording(org.data) : null;
+    case 'contact':
+      return contact.data ? contactWording(contact.data) : null;
+    case 'deal':
+      return deal.data ? dealWording(deal.data) : null;
+    case 'activity':
+      return {
+        blocked: false,
+        lines: [`Delete this ${target.type} from ${formatDate(localDay(target.at), today, { short: true })}?`],
+      };
+  }
+}
+
+export function DeleteDialog({ target, onClose, onDeleted }: Props) {
+  const wording = useWording(target);
+  const noun = NOUNS[target.kind];
+  const removeRecord = useDeleteRecord(target.kind === 'activity' ? 'deal' : target.kind, target.id);
   const removeActivity = useDeleteActivity();
   const [busy, setBusy] = useState(false);
-
-  let wording: { blocked: boolean; lines: string[] } | null = null;
-  let noun = 'Activity';
-  if (target.kind === 'organization' && org.data) wording = organizationWording(org.data);
-  if (target.kind === 'contact' && contact.data) wording = contactWording(contact.data);
-  if (target.kind === 'deal' && deal.data) wording = dealWording(deal.data);
-  if (target.kind === 'activity') {
-    wording = { blocked: false, lines: [`Delete this ${target.type} from ${formatDate(localDay(target.at), today, { short: true })}?`] };
-  } else {
-    noun = { organization: 'Organization', contact: 'Contact', deal: 'Deal' }[target.kind];
-  }
 
   const confirm = async () => {
     setBusy(true);
@@ -91,7 +107,9 @@ export function DeleteDialog({ target, onClose, onDeleted }: Props) {
     }
   };
 
-  const title = wording?.blocked ? `Can't delete ${'name' in target ? target.name : ''}` : `Delete ${noun.toLowerCase()}`;
+  const title = wording?.blocked
+    ? `Can't delete ${'name' in target ? target.name : ''}`
+    : `Delete ${noun.toLowerCase()}`;
   let body: ReactNode = <p className={styles.line}>Checking what's linked to it.</p>;
   if (wording) {
     body = wording.lines.map((line) => (

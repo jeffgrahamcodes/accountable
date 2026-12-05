@@ -41,7 +41,10 @@ function board(): Columns {
 }
 
 const names = (columns: Columns, stage: StageKey) => columns[stage].map((d) => d.name);
-const idOf = (columns: Columns, name: string) => Object.values(columns).flat().find((d) => d.name === name)!.id;
+const idOf = (columns: Columns, name: string) =>
+  Object.values(columns)
+    .flat()
+    .find((d) => d.name === name)!.id;
 
 describe('moving a card', () => {
   it('to another column before a card gives the right order in both columns', () => {
@@ -82,6 +85,20 @@ describe('moving a card', () => {
     before.won[0] = { ...before.won[0], close_date: '2026-11-20' };
     const after = moveCard(before, before.won[0].id, 'proposal', null, rules);
     expect(after.proposal.at(-1)).toMatchObject({ late: true, close_date: '2026-11-20', probability: 50 });
+  });
+
+  it('to the bottom of a column when the card it was dropped above is not in it', () => {
+    const before = board();
+    const after = moveCard(before, idOf(before, 'N1'), 'proposal', idOf(before, 'W1'), rules);
+    expect(names(after, 'proposal')).toEqual(['P1', 'P2', 'N1']);
+    expect(names(after, 'won')).toEqual(['W1']);
+  });
+
+  it('leaves the board as it is when the card is not on it', () => {
+    const before = board();
+    expect(moveCard(before, 999, 'won', null, rules)).toBe(before);
+    expect(cardPlace(before, 999)).toBeNull();
+    expect(placeOf(before, 999)).toBeNull();
   });
 
   it('reports where a card sits', () => {

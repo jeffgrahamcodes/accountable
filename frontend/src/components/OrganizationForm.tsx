@@ -24,6 +24,15 @@ interface Values {
 
 const FIELDS = ['name', 'website', 'industry', 'notes'] as const;
 
+function startingValues(organization: Organization | undefined): Values {
+  return {
+    name: organization?.name ?? '',
+    website: organization?.website ?? '',
+    industry: organization?.industry ?? '',
+    notes: organization?.notes ?? '',
+  };
+}
+
 export function OrganizationForm({ organization, onClose, onSaved }: Props) {
   const organizations = useOrganizations();
   const save = useSaveOrganization(organization?.id);
@@ -38,7 +47,8 @@ export function OrganizationForm({ organization, onClose, onSaved }: Props) {
         .min(1, 'Enter a name')
         .superRefine((name, ctx) => {
           const existing = others.find((o) => o.name.toLowerCase() === name.toLowerCase());
-          if (existing) ctx.addIssue({ code: 'custom', message: `An organization called ${existing.name} already exists.` });
+          if (existing)
+            ctx.addIssue({ code: 'custom', message: `An organization called ${existing.name} already exists.` });
         }),
       website: z.string().superRefine((website, ctx) => {
         const result = normalizeWebsite(website);
@@ -56,12 +66,7 @@ export function OrganizationForm({ organization, onClose, onSaved }: Props) {
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: organization?.name ?? '',
-      website: organization?.website ?? '',
-      industry: organization?.industry ?? '',
-      notes: organization?.notes ?? '',
-    },
+    defaultValues: startingValues(organization),
   });
   const { errors } = form.formState;
 
@@ -86,6 +91,7 @@ export function OrganizationForm({ organization, onClose, onSaved }: Props) {
     <RecordDialog
       title={organization ? 'Edit organization' : 'Add organization'}
       description={organization ? `Change ${organization.name}'s details.` : 'A company you do business with.'}
+      initialFocusId="org-name"
       onClose={onClose}
     >
       <form className={formStyles.form} onSubmit={submit} noValidate>
@@ -93,7 +99,6 @@ export function OrganizationForm({ organization, onClose, onSaved }: Props) {
           <input
             id="org-name"
             className="input"
-            autoFocus
             autoComplete="off"
             aria-invalid={Boolean(errors.name) || undefined}
             {...form.register('name')}
@@ -110,7 +115,13 @@ export function OrganizationForm({ organization, onClose, onSaved }: Props) {
           />
         </Field>
         <Field id="org-industry" label="Industry" error={errors.industry?.message}>
-          <input id="org-industry" className="input" list="org-industries" autoComplete="off" {...form.register('industry')} />
+          <input
+            id="org-industry"
+            className="input"
+            list="org-industries"
+            autoComplete="off"
+            {...form.register('industry')}
+          />
           <datalist id="org-industries">
             {industries.map((industry) => (
               <option key={industry} value={industry} />

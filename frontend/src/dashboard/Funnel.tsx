@@ -13,7 +13,11 @@ export function Funnel({ rows }: { rows: Dashboard['funnel'] }) {
   return (
     <div data-testid="funnel">
       {rows.map((row) => (
-        <div key={row.stage} className={styles.fnRow} title={`${label(row.stage)}: ${money(row.value)}, ${plural(row.count, 'deal')}`}>
+        <div
+          key={row.stage}
+          className={styles.fnRow}
+          title={`${label(row.stage)}: ${money(row.value)}, ${plural(row.count, 'deal')}`}
+        >
           <div className={styles.fnTop}>
             <span className={styles.fnName}>
               <StageDot stage={row.stage} />

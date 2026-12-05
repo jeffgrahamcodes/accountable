@@ -4,9 +4,8 @@
 from datetime import date
 
 import pytest
-from fastapi.testclient import TestClient
-
 from accountable import db
+from fastapi.testclient import TestClient
 
 TODAY = date(2026, 12, 3)
 NOW_LOCAL = "2026-12-03T15:00:00"

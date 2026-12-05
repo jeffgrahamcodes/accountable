@@ -1,5 +1,21 @@
-import { describe, expect, it } from 'vitest';
-import { formatDate, formatTime, initials, longDate, mailtoHref, money, moneyShort } from './format';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  browserToday,
+  formatDate,
+  formatTime,
+  initials,
+  localDay,
+  longDate,
+  mailtoHref,
+  money,
+  moneyShort,
+  monthLabel,
+  monthLong,
+  percent,
+  plural,
+  toLocalInput,
+  wholeNumber,
+} from './format';
 
 const today = '2026-12-03';
 const at = (y: number, m: number, d: number, h: number, min: number) => new Date(y, m - 1, d, h, min).toISOString();
@@ -16,7 +32,28 @@ describe('money', () => {
     expect(moneyShort(1_200_000)).toBe('$1.2M');
     expect(moneyShort(400_000)).toBe('$400k');
     expect(moneyShort(2_500)).toBe('$2.5k');
+    expect(moneyShort(750)).toBe('$750');
     expect(moneyShort(0)).toBe('$0');
+  });
+});
+
+describe('counts', () => {
+  it('show with thousands separators', () => {
+    expect(wholeNumber(2_000)).toBe('2,000');
+    expect(wholeNumber(7)).toBe('7');
+  });
+
+  it('take the singular for one and the plural otherwise', () => {
+    expect(plural(1, 'deal')).toBe('1 deal');
+    expect(plural(0, 'deal')).toBe('0 deals');
+    expect(plural(2_000, 'contact')).toBe('2,000 contacts');
+    expect(plural(3, 'activity', 'activities')).toBe('3 activities');
+  });
+
+  it('give percentages as whole numbers, and 0% of nothing', () => {
+    expect(percent(1, 4)).toBe('25%');
+    expect(percent(2, 3)).toBe('67%');
+    expect(percent(0, 0)).toBe('0%');
   });
 });
 
@@ -33,6 +70,31 @@ describe('dates', () => {
 
   it('give the summary line its long date', () => {
     expect(longDate(today)).toBe('Thursday, December 3');
+  });
+
+  it('name months on charts as Jan, and in full as December 2026', () => {
+    expect(monthLabel('2026-01')).toBe('Jan');
+    expect(monthLong('2026-12')).toBe('December 2026');
+  });
+
+  it('take the local day of a moment', () => {
+    expect(localDay(new Date(2026, 11, 3, 23, 30))).toBe('2026-12-03');
+    expect(localDay(at(2026, 12, 3, 0, 15))).toBe('2026-12-03');
+  });
+
+  it('fill a date and time field in local time', () => {
+    expect(toLocalInput(new Date(2026, 11, 3, 9, 5))).toBe('2026-12-03T09:05');
+    expect(toLocalInput(at(2026, 12, 3, 16, 45))).toBe('2026-12-03T16:45');
+  });
+});
+
+describe("the browser's today", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('is the local date, for when the server has not said yet', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 3, 23, 30));
+    expect(browserToday()).toBe('2026-12-03');
   });
 });
 

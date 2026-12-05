@@ -3,7 +3,7 @@
 import { Command } from 'cmdk';
 import { Check, ChevronDown } from 'lucide-react';
 import { Popover } from 'radix-ui';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import styles from './Picker.module.css';
 
 export interface PickerItem {
@@ -39,6 +39,7 @@ export function Picker({
   clearLabel,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const contentId = useId();
   const selected = items.find((item) => item.value === value);
   const choose = (next: number | null) => {
     onChange(next);
@@ -52,6 +53,8 @@ export function Picker({
           type="button"
           role="combobox"
           aria-expanded={open}
+          // The popup holds the search box and the list. It's only in the page while open.
+          aria-controls={open ? contentId : undefined}
           aria-labelledby={labelId}
           aria-invalid={invalid || undefined}
           className={`input ${styles.trigger}`}
@@ -65,7 +68,7 @@ export function Picker({
           <ChevronDown aria-hidden="true" />
         </button>
       </Popover.Trigger>
-      <Popover.Content align="start" sideOffset={4} className={styles.content}>
+      <Popover.Content id={contentId} align="start" sideOffset={4} className={styles.content}>
         <Command className={styles.command} loop>
           <Command.Input className={styles.search} placeholder="Search" aria-labelledby={labelId} />
           <Command.List className={styles.list}>

@@ -17,10 +17,20 @@ def fields(reply) -> dict:
         ("/api/organizations", {"name": "   "}, "name", "Enter a name"),
         ("/api/contacts", {"email": "a@b.example"}, "name", "Enter a name"),
         ("/api/deals", {"organization_id": 1, "value": 5000, "close_date": "2026-12-18"}, "name", "Enter a name"),
-        ("/api/deals", {"name": "X", "value": 5000, "close_date": "2026-12-18"}, "organization_id", "Pick an organization"),
+        (
+            "/api/deals",
+            {"name": "X", "value": 5000, "close_date": "2026-12-18"},
+            "organization_id",
+            "Pick an organization",
+        ),
         ("/api/deals", {"name": "X", "organization_id": 1, "close_date": "2026-12-18"}, "value", None),
         ("/api/activities", {"deal_id": 1, "description": "x", "occurred_at": "2026-12-01T10:00:00Z"}, "type", None),
-        ("/api/activities", {"deal_id": 1, "type": "call", "occurred_at": "2026-12-01T10:00:00Z"}, "description", "Enter a description"),
+        (
+            "/api/activities",
+            {"deal_id": 1, "type": "call", "occurred_at": "2026-12-01T10:00:00Z"},
+            "description",
+            "Enter a description",
+        ),
         ("/api/activities", {"deal_id": 1, "type": "call", "description": "x"}, "occurred_at", "Enter a date and time"),
     ],
 )
@@ -53,7 +63,13 @@ def test_value_at_the_ends_of_the_range_is_accepted(client, make, value):
 @pytest.mark.parametrize("probability", [-1, 101])
 def test_probability_outside_0_to_100_is_refused(client, make, probability):
     org = make.org()
-    body = {"name": "X", "organization_id": org["id"], "value": 5000, "close_date": "2026-12-18", "probability": probability}
+    body = {
+        "name": "X",
+        "organization_id": org["id"],
+        "value": 5000,
+        "close_date": "2026-12-18",
+        "probability": probability,
+    }
     assert fields(client.post("/api/deals", json=body))["probability"] == "Enter a probability from 0 to 100"
 
 
@@ -85,7 +101,9 @@ def test_a_website_without_a_scheme_gets_https(client, given, saved):
     assert client.post("/api/organizations", json={"name": "Harbor", "website": given}).json()["website"] == saved
 
 
-@pytest.mark.parametrize("website", ["javascript:alert(1)", "ftp://files.example", "data:text/html,hi", "mailto:a@b.example"])
+@pytest.mark.parametrize(
+    "website", ["javascript:alert(1)", "ftp://files.example", "data:text/html,hi", "mailto:a@b.example"]
+)
 def test_websites_other_than_http_and_https_are_refused(client, website):
     assert "website" in fields(client.post("/api/organizations", json={"name": "Harbor", "website": website}))
 
@@ -143,3 +161,35 @@ def test_a_contact_or_deal_pointing_at_a_missing_record_is_refused(client, make)
     assert "organization_id" in fields(client.post("/api/contacts", json={"name": "Dana", "organization_id": 999}))
     body = {"name": "X", "organization_id": 999, "value": 5000, "close_date": "2026-12-18"}
     assert fields(client.post("/api/deals", json=body)) == {"organization_id": "Pick an organization"}
+
+
+def _record(make, kind: str) -> dict:
+    org = make.org()
+    if kind == "organizations":
+        return org
+    if kind == "contacts":
+        return make.contact(organization_id=org["id"])
+    deal = make.deal(org["id"])
+    return deal if kind == "deals" else make.activity(deal_id=deal["id"])
+
+
+@pytest.mark.parametrize(
+    ("kind", "field", "message"),
+    [
+        ("organizations", "name", "Enter a name"),
+        ("contacts", "name", "Enter a name"),
+        ("contacts", "status", "Pick a status: lead, qualified or customer"),
+        ("deals", "name", "Enter a name"),
+        ("deals", "organization_id", "Pick an organization"),
+        ("deals", "stage", "Pick a stage"),
+        ("deals", "value", "Enter a value in US dollars, from $0 to $10,000,000"),
+        ("deals", "close_date", "Enter a close date"),
+        ("activities", "type", "Pick a type: note, call or email"),
+        ("activities", "description", "Enter a description"),
+        ("activities", "occurred_at", "Enter a date and time"),
+        ("activities", "done", "Choose done or not done"),
+    ],
+)
+def test_a_field_every_record_needs_cannot_be_cleared_with_null(client, make, kind, field, message):
+    record = _record(make, kind)
+    assert fields(client.patch(f"/api/{kind}/{record['id']}", json={field: None})) == {field: message}

@@ -89,8 +89,10 @@ def create_organization(conn: Connection, data: OrganizationIn) -> dict:
     stamp = clock.real_now()
     try:
         organization_id = conn.execute(
-            insert(organizations).values(**data.model_dump(), created_at=stamp, updated_at=stamp)
-        ).inserted_primary_key[0]
+            insert(organizations)
+            .values(**data.model_dump(), created_at=stamp, updated_at=stamp)
+            .returning(organizations.c.id)
+        ).scalar_one()
     except IntegrityError as exc:
         raise AppError(409, f"An organization called {data.name} already exists.") from exc
     return get_organization(conn, organization_id)

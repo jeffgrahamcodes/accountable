@@ -53,13 +53,17 @@ def get_activity(conn: Connection, activity_id: int) -> dict:
 def create_activity(conn: Connection, data: ActivityIn) -> dict:
     if (data.contact_id is None) == (data.deal_id is None):
         raise AppError(422, "Log an activity on a contact or a deal, not both.", {})
-    if data.contact_id is not None and conn.scalar(select(contacts.c.id).where(contacts.c.id == data.contact_id)) is None:
+    if (
+        data.contact_id is not None
+        and conn.scalar(select(contacts.c.id).where(contacts.c.id == data.contact_id)) is None
+    ):
         raise invalid("contact_id", "Pick a contact that still exists")
     if data.deal_id is not None and conn.scalar(select(deals.c.id).where(deals.c.id == data.deal_id)) is None:
         raise invalid("deal_id", "Pick a deal that still exists")
     stamp = clock.real_now()
     activity_id = conn.execute(
-        insert(activities).values(
+        insert(activities)
+        .values(
             type=data.type,
             contact_id=data.contact_id,
             deal_id=data.deal_id,
@@ -70,7 +74,8 @@ def create_activity(conn: Connection, data: ActivityIn) -> dict:
             created_at=stamp,
             updated_at=stamp,
         )
-    ).inserted_primary_key[0]
+        .returning(activities.c.id)
+    ).scalar_one()
     return get_activity(conn, activity_id)
 
 

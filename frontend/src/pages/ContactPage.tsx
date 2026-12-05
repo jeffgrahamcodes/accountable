@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useContact, useTimeline } from '../api/hooks';
+import type { ContactDetail } from '../api/types';
 import { ContactForm } from '../components/ContactForm';
 import { DealForm } from '../components/DealForm';
 import { DeleteDialog } from '../components/DeleteDialog';
@@ -46,29 +47,7 @@ export function ContactPage() {
 
       <div className={styles.record}>
         <div className={styles.column}>
-          <section className={styles.panel}>
-            <div className={styles.panelHead}>
-              <h2 className={styles.panelTitle}>Details</h2>
-            </div>
-            <dl className={styles.details}>
-              <dt>Email</dt>
-              <dd>{contact.email ? <EmailLink email={contact.email} /> : <span className={styles.none}>None</span>}</dd>
-              <dt>Phone</dt>
-              <dd>{contact.phone ? <span className="mono">{contact.phone}</span> : <span className={styles.none}>None</span>}</dd>
-              <dt>Organization</dt>
-              <dd>
-                {contact.organization_id ? (
-                  <Link className={styles.cellLink} to={`/organizations/${contact.organization_id}`}>
-                    {contact.organization_name}
-                  </Link>
-                ) : (
-                  <span className={styles.none}>No organization</span>
-                )}
-              </dd>
-              <dt>Job title</dt>
-              <dd>{contact.job_title ?? <span className={styles.none}>None</span>}</dd>
-            </dl>
-          </section>
+          <ContactDetails contact={contact} />
 
           <section className={styles.panel}>
             <div className={styles.panelHead}>
@@ -138,5 +117,35 @@ export function ContactPage() {
         />
       ) : null}
     </>
+  );
+}
+
+function ContactDetails({ contact }: { contact: ContactDetail }) {
+  return (
+    <section className={styles.panel}>
+      <div className={styles.panelHead}>
+        <h2 className={styles.panelTitle}>Details</h2>
+      </div>
+      <dl className={styles.details}>
+        <dt>Email</dt>
+        <dd>{contact.email ? <EmailLink email={contact.email} /> : <span className={styles.none}>None</span>}</dd>
+        <dt>Phone</dt>
+        <dd>
+          {contact.phone ? <span className="mono">{contact.phone}</span> : <span className={styles.none}>None</span>}
+        </dd>
+        <dt>Organization</dt>
+        <dd>
+          {contact.organization_id ? (
+            <Link className={styles.cellLink} to={`/organizations/${contact.organization_id}`}>
+              {contact.organization_name}
+            </Link>
+          ) : (
+            <span className={styles.none}>No organization</span>
+          )}
+        </dd>
+        <dt>Job title</dt>
+        <dd>{contact.job_title ?? <span className={styles.none}>None</span>}</dd>
+      </dl>
+    </section>
   );
 }

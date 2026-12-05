@@ -31,7 +31,9 @@ test('add, edit and delete a deal', async ({ page }) => {
 
   await added.getByRole('button', { name: 'Edit Calder Freight: route analytics' }).click();
   await dialog(page).getByLabel('Value').fill('$52,000');
-  await dialog(page).getByLabel(/Probability/).fill('15');
+  await dialog(page)
+    .getByLabel(/Probability/)
+    .fill('15');
   await save(page);
   await toast(page, 'Changes saved');
   await page.reload();
@@ -81,10 +83,9 @@ test('a search with no match offers to search all deals', async ({ page }) => {
   test.skip(openMatches.length > 0, 'the sample data has an open deal with the same name');
   await expect(page.getByText(`No open deals match "${won.name}".`)).toBeVisible();
   await page.getByRole('button', { name: 'Search all deals' }).click();
-  await expect(page.getByRole('group', { name: 'Filter by stage' }).getByRole('button', { name: /All/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(
+    page.getByRole('group', { name: 'Filter by stage' }).getByRole('button', { name: /All/ }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await expect(row(page, won.name).first()).toContainText('Won');
 });
 

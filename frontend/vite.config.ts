@@ -58,5 +58,12 @@ export default defineConfig({
     // A leftover it.only would skip every other test, so it fails the run instead.
     allowOnly: false,
     css: { modules: { classNameStrategy: 'non-scoped' } },
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+      reporter: [['text', { skipFull: true }]],
+      thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
+    },
   },
 });

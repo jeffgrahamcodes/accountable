@@ -4,6 +4,7 @@ SQLite's connect timeout is 15 seconds, so the app waits for a seed running
 beside it instead of failing. Python 3.12's autocommit=False keeps table
 changes inside transactions, so the seed's rebuild is all or nothing."""
 
+from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -31,13 +32,13 @@ def get_engine() -> Engine:
 
 
 @contextmanager
-def read() -> Connection:
+def read() -> Generator[Connection]:
     with get_engine().connect() as conn:
         yield conn
 
 
 @contextmanager
-def write() -> Connection:
+def write() -> Generator[Connection]:
     """One transaction: committed when the block ends, rolled back on error."""
     with get_engine().begin() as conn:
         yield conn

@@ -111,7 +111,9 @@ test('a duplicate name is refused before anything is sent', async ({ page }) => 
   expect(posts).toEqual([]);
 });
 
-test('its page shows its contacts, deals and timeline, and Add contact and Add deal fill in the organization', async ({ page }) => {
+test('its page shows its contacts, deals and timeline, and Add contact and Add deal fill in the organization', async ({
+  page,
+}) => {
   const orgs = await apiGet<Org[]>(page, '/organizations');
   const harbor = orgs.find((o) => o.name === 'Harbor Point Logistics')!;
   await page.goto('/organizations');

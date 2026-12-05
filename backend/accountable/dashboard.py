@@ -2,14 +2,21 @@
 
 from collections import defaultdict
 from datetime import date, timedelta
+from typing import TypedDict
 
 from sqlalchemy import Connection, and_, select
 
 from . import clock, timelines
 from .activities import DUE_DAYS
-from .money import expected
+from .money import expected, group_expected
 from .schema import activities, contacts, deals, stage_changes
 from .stages import FUNNEL, OPEN
+
+
+class FunnelStep(TypedDict):
+    stage: str
+    count: int
+    value: int
 
 
 def _month_key(day: date) -> str:
@@ -126,7 +133,7 @@ def dashboard(conn: Connection) -> dict:
         )
         for move in moves:
             lost_from[move.deal_id] = move.from_stage  # the latest move to Lost wins
-    funnel = [{"stage": stage, "count": 0, "value": 0} for stage in FUNNEL]
+    funnel: list[FunnelStep] = [{"stage": stage, "count": 0, "value": 0} for stage in FUNNEL]
     for d in open_deals + recent_closed:
         for i in range(_reached_index(d, lost_from) + 1):
             funnel[i]["count"] += 1
@@ -153,7 +160,7 @@ def dashboard(conn: Connection) -> dict:
             "due": len(follow_ups["today"]) + len(follow_ups["next"]),
         },
         "open_pipeline": {"value": sum(d["value"] for d in open_deals), "count": len(open_deals)},
-        "expected_revenue": sum(row["expected"] for row in open_by_stage),
+        "expected_revenue": group_expected(open_deals),
         "won_this_month": {"value": sum(d["value"] for d in won_this_month), "count": len(won_this_month)},
         "win_rate": {"won": won_12, "closed": len(recent_closed), "percent": _percent(won_12, len(recent_closed))},
         "months": months,

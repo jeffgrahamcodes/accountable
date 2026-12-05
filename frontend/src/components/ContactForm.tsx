@@ -12,9 +12,14 @@ import { showSaveError } from './formErrors';
 import { Picker } from './Picker';
 import { DialogFooter, Field, formStyles, RecordDialog } from './RecordDialog';
 
+interface ContactDefaults {
+  organization_id?: number | null;
+  status?: Status;
+}
+
 interface Props {
   contact?: Contact;
-  defaults?: { organization_id?: number | null; status?: Status };
+  defaults?: ContactDefaults;
   onClose: () => void;
   onSaved?: (contact: ContactDetail) => void;
 }
@@ -31,6 +36,27 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 const FIELDS = ['name', 'email', 'phone', 'job_title', 'organization_id', 'status'] as const;
 
+function startingValues(contact: Contact | undefined, defaults: ContactDefaults | undefined): Values {
+  if (contact) {
+    return {
+      name: contact.name,
+      email: contact.email ?? '',
+      phone: contact.phone ?? '',
+      job_title: contact.job_title ?? '',
+      organization_id: contact.organization_id,
+      status: contact.status,
+    };
+  }
+  return {
+    name: '',
+    email: '',
+    phone: '',
+    job_title: '',
+    organization_id: defaults?.organization_id ?? null,
+    status: defaults?.status ?? 'lead',
+  };
+}
+
 export function ContactForm({ contact, defaults, onClose, onSaved }: Props) {
   const organizations = useOrganizations();
   const save = useSaveContact(contact?.id);
@@ -41,14 +67,7 @@ export function ContactForm({ contact, defaults, onClose, onSaved }: Props) {
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: contact?.name ?? '',
-      email: contact?.email ?? '',
-      phone: contact?.phone ?? '',
-      job_title: contact?.job_title ?? '',
-      organization_id: contact ? contact.organization_id : (defaults?.organization_id ?? null),
-      status: contact?.status ?? defaults?.status ?? 'lead',
-    },
+    defaultValues: startingValues(contact, defaults),
   });
   const { errors } = form.formState;
 
@@ -73,7 +92,12 @@ export function ContactForm({ contact, defaults, onClose, onSaved }: Props) {
   return (
     <RecordDialog
       title={contact ? 'Edit contact' : 'Add contact'}
-      description={contact ? `Change ${contact.name}'s details.` : 'A person you deal with: a lead, a qualified contact or a customer.'}
+      description={
+        contact
+          ? `Change ${contact.name}'s details.`
+          : 'A person you deal with: a lead, a qualified contact or a customer.'
+      }
+      initialFocusId="contact-name"
       onClose={onClose}
     >
       <form className={formStyles.form} onSubmit={submit} noValidate>
@@ -81,7 +105,6 @@ export function ContactForm({ contact, defaults, onClose, onSaved }: Props) {
           <input
             id="contact-name"
             className="input"
-            autoFocus
             autoComplete="off"
             aria-invalid={Boolean(errors.name) || undefined}
             {...form.register('name')}
@@ -103,7 +126,12 @@ export function ContactForm({ contact, defaults, onClose, onSaved }: Props) {
         <Field id="contact-title" label="Job title">
           <input id="contact-title" className="input" autoComplete="off" {...form.register('job_title')} />
         </Field>
-        <Field id="contact-org" labelId="contact-org-label" label="Organization" error={errors.organization_id?.message}>
+        <Field
+          id="contact-org"
+          labelId="contact-org-label"
+          label="Organization"
+          error={errors.organization_id?.message}
+        >
           <Controller
             control={form.control}
             name="organization_id"
@@ -121,7 +149,14 @@ export function ContactForm({ contact, defaults, onClose, onSaved }: Props) {
             )}
           />
         </Field>
-        <Field id="contact-status" labelId="contact-status-label" label="Status" required error={errors.status?.message} wide>
+        <Field
+          id="contact-status"
+          labelId="contact-status-label"
+          label="Status"
+          required
+          error={errors.status?.message}
+          wide
+        >
           <div className={formStyles.segmented} role="radiogroup" aria-labelledby="contact-status-label">
             {STATUSES.map((status) => (
               <label key={status} className={formStyles.segment}>

@@ -3,13 +3,13 @@ future that should be in the past, and the same data each time apart from dates.
 
 from collections import Counter
 from datetime import date, datetime
+from itertools import pairwise
 
 import pytest
-from sqlalchemy import Column, Integer, MetaData, String, Table, inspect, insert, select
-
 from accountable import clock, db
 from accountable.schema import activities, contacts, deals, organizations, stage_changes
 from accountable.seed import seed
+from sqlalchemy import Column, Integer, MetaData, String, Table, insert, inspect, select
 
 
 def rows(engine, table) -> list[dict]:
@@ -43,7 +43,12 @@ def test_the_exact_counts(sample):
     assert set(per_org.values()) <= {1, 2, 3, 4, 5} and len(per_org) == 60
     assert len(sample["deals"]) == 200
     assert Counter(d["stage"] for d in sample["deals"]) == {
-        "won": 85, "lost": 45, "new": 20, "qualified": 18, "proposal": 17, "negotiation": 15,
+        "won": 85,
+        "lost": 45,
+        "new": 20,
+        "qualified": 18,
+        "proposal": 17,
+        "negotiation": 15,
     }
     open_stages = ("new", "qualified", "proposal", "negotiation")
     assert sum(1 for d in sample["deals"] if d["stage"] in open_stages and d["close_date"] < TODAY) == 6
@@ -76,7 +81,9 @@ def test_values_run_from_5000_to_150000_in_steps_of_500(sample):
 
 
 def test_websites_and_emails_use_the_example_domain(sample):
-    assert all(o["website"].startswith("https://") and o["website"].endswith(".example") for o in sample["organizations"])
+    assert all(
+        o["website"].startswith("https://") and o["website"].endswith(".example") for o in sample["organizations"]
+    )
     assert all(c["email"].endswith(".example") for c in sample["contacts"])
 
 
@@ -94,7 +101,7 @@ def test_stage_histories_end_at_each_deals_stage(sample):
         assert moves, deal["name"]
         assert moves[0]["from_stage"] == "new"
         assert moves[-1]["to_stage"] == deal["stage"]
-        for before, after in zip(moves, moves[1:]):
+        for before, after in pairwise(moves):
             assert before["to_stage"] == after["from_stage"]
         if deal["stage"] in ("won", "lost"):
             assert clock.to_local_date(moves[-1]["changed_at"]) == deal["close_date"]
@@ -102,7 +109,7 @@ def test_stage_histories_end_at_each_deals_stage(sample):
             lost_from.add(moves[-1]["from_stage"])
         order = ["new", "qualified", "proposal", "negotiation", "won"]
         path = [moves[0]["from_stage"]] + [m["to_stage"] for m in moves if m["to_stage"] != "lost"]
-        if any(order.index(b) - order.index(a) > 1 for a, b in zip(path, path[1:])):
+        if any(order.index(b) - order.index(a) > 1 for a, b in pairwise(path)):
             skipped += 1
     assert skipped >= 3
     assert len(lost_from) >= 3
@@ -156,8 +163,12 @@ def test_seeding_with_different_todays_gives_the_same_names_and_values_with_shif
     assert Counter(x["description"] for x in a["activities"]) == Counter(x["description"] for x in b["activities"])
     # Dates are offsets from today: the open deals' close dates move with it.
     shift = date(2027, 3, 16) - date(2026, 12, 3)
-    open_a = sorted(d["close_date"] for d in a["deals"] if d["stage"] in ("new", "qualified", "proposal", "negotiation"))
-    open_b = sorted(d["close_date"] for d in b["deals"] if d["stage"] in ("new", "qualified", "proposal", "negotiation"))
+    open_a = sorted(
+        d["close_date"] for d in a["deals"] if d["stage"] in ("new", "qualified", "proposal", "negotiation")
+    )
+    open_b = sorted(
+        d["close_date"] for d in b["deals"] if d["stage"] in ("new", "qualified", "proposal", "negotiation")
+    )
     assert [d + shift for d in open_a] == open_b
 
 

@@ -5,7 +5,10 @@ import { expect, test } from './fixtures';
 import { apiGet } from './helpers';
 
 test('every section and a record page of each kind, with a clean console and the brand fonts', async ({ page }) => {
-  const deals = await apiGet<{ id: number; name: string; contact_id: number | null; organization_id: number }[]>(page, '/deals');
+  const deals = await apiGet<{ id: number; name: string; contact_id: number | null; organization_id: number }[]>(
+    page,
+    '/deals',
+  );
   const deal = deals.find((d) => d.contact_id)!;
   const paths = [
     '/',

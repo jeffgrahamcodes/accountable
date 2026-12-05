@@ -43,7 +43,10 @@ def test_editing_an_activity_except_the_record_its_on(client, make):
     assert (edited["occurred_at"], edited["follow_up_date"]) == ("2026-12-01T09:30:00Z", "2026-12-10")
     assert (edited["contact_id"], edited["deal_id"]) == (dana["id"], None)
     # A follow-up date can be taken off again.
-    assert client.patch(f"/api/activities/{activity['id']}", json={"follow_up_date": None}).json()["follow_up_date"] is None
+    assert (
+        client.patch(f"/api/activities/{activity['id']}", json={"follow_up_date": None}).json()["follow_up_date"]
+        is None
+    )
     # An empty description is refused.
     assert client.patch(f"/api/activities/{activity['id']}", json={"description": " "}).status_code == 422
 

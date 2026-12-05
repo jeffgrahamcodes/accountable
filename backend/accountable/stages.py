@@ -1,8 +1,15 @@
 """The six pipeline stages, their labels and usual probabilities."""
 
-from typing import Final
+from typing import Final, TypedDict
 
-STAGES: Final = [
+
+class StageInfo(TypedDict):
+    key: str
+    label: str
+    probability: int
+
+
+STAGES: Final[list[StageInfo]] = [
     {"key": "new", "label": "New", "probability": 10},
     {"key": "qualified", "label": "Qualified", "probability": 25},
     {"key": "proposal", "label": "Proposal", "probability": 50},

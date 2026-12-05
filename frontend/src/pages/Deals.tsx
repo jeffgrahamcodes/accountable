@@ -49,61 +49,61 @@ export function Deals() {
 
   const columns = useMemo<DataColumn<Deal>[]>(
     () => [
-    {
-      id: 'name',
-      header: 'Name',
-      width: 'minmax(220px, 2.2fr)',
-      cell: (d) => <span className={styles.nameCell}>{d.name}</span>,
-      sortValue: (d) => d.name,
-    },
-    {
-      id: 'organization',
-      header: 'Organization',
-      width: 'minmax(160px, 1.5fr)',
-      cell: (d) => <OrganizationLink id={d.organization_id} name={d.organization_name} />,
-      sortValue: (d) => d.organization_name,
-    },
-    {
-      id: 'contact',
-      header: 'Main contact',
-      width: 'minmax(130px, 1.2fr)',
-      cell: (d) => <ContactLink id={d.contact_id} name={d.contact_name} />,
-      sortValue: (d) => d.contact_name,
-    },
-    {
-      id: 'stage',
-      header: 'Stage',
-      width: '130px',
-      cell: (d) => <StageChip stage={d.stage} />,
-      sortValue: (d) => stages.list.findIndex((s) => s.key === d.stage),
-      sort: 'number',
-    },
-    {
-      id: 'value',
-      header: 'Value',
-      width: '120px',
-      align: 'right',
-      cell: (d) => <Money value={d.value} />,
-      sortValue: (d) => d.value,
-      sort: 'number',
-    },
-    {
-      id: 'probability',
-      header: 'Probability',
-      width: '100px',
-      align: 'right',
-      cell: (d) => <span className="mono">{d.probability}%</span>,
-      sortValue: (d) => d.probability,
-      sort: 'number',
-    },
-    {
-      id: 'close_date',
-      header: 'Close date',
-      width: '170px',
-      align: 'right',
-      cell: (d) => <CloseDate deal={d} />,
-      sortValue: (d) => d.close_date,
-    },
+      {
+        id: 'name',
+        header: 'Name',
+        width: 'minmax(220px, 2.2fr)',
+        cell: (d) => <span className={styles.nameCell}>{d.name}</span>,
+        sortValue: (d) => d.name,
+      },
+      {
+        id: 'organization',
+        header: 'Organization',
+        width: 'minmax(160px, 1.5fr)',
+        cell: (d) => <OrganizationLink id={d.organization_id} name={d.organization_name} />,
+        sortValue: (d) => d.organization_name,
+      },
+      {
+        id: 'contact',
+        header: 'Main contact',
+        width: 'minmax(130px, 1.2fr)',
+        cell: (d) => <ContactLink id={d.contact_id} name={d.contact_name} />,
+        sortValue: (d) => d.contact_name,
+      },
+      {
+        id: 'stage',
+        header: 'Stage',
+        width: '130px',
+        cell: (d) => <StageChip stage={d.stage} />,
+        sortValue: (d) => stages.list.findIndex((s) => s.key === d.stage),
+        sort: 'number',
+      },
+      {
+        id: 'value',
+        header: 'Value',
+        width: '120px',
+        align: 'right',
+        cell: (d) => <Money value={d.value} />,
+        sortValue: (d) => d.value,
+        sort: 'number',
+      },
+      {
+        id: 'probability',
+        header: 'Probability',
+        width: '100px',
+        align: 'right',
+        cell: (d) => <span className="mono">{d.probability}%</span>,
+        sortValue: (d) => d.probability,
+        sort: 'number',
+      },
+      {
+        id: 'close_date',
+        header: 'Close date',
+        width: '170px',
+        align: 'right',
+        cell: (d) => <CloseDate deal={d} />,
+        sortValue: (d) => d.close_date,
+      },
     ],
     [stages],
   );
@@ -111,15 +111,15 @@ export function Deals() {
   const text = useCallback(
     (d: Deal) =>
       rowText([
-      d.name,
-      d.organization_name,
-      d.contact_name,
-      stages.label(d.stage),
-      money(d.value),
-      `${d.probability}%`,
-      formatDate(d.close_date, today),
-      d.late && 'Late',
-    ]),
+        d.name,
+        d.organization_name,
+        d.contact_name,
+        stages.label(d.stage),
+        money(d.value),
+        `${d.probability}%`,
+        formatDate(d.close_date, today),
+        d.late && 'Late',
+      ]),
     [stages, today],
   );
 
@@ -151,7 +151,10 @@ export function Deals() {
       />
       {editing ? <DealForm deal={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} /> : null}
       {deleting ? (
-        <DeleteDialog target={{ kind: 'deal', id: deleting.id, name: deleting.name }} onClose={() => setDeleting(null)} />
+        <DeleteDialog
+          target={{ kind: 'deal', id: deleting.id, name: deleting.name }}
+          onClose={() => setDeleting(null)}
+        />
       ) : null}
     </div>
   );

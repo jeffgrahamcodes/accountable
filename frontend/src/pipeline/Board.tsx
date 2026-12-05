@@ -63,7 +63,11 @@ export function Board({ pipeline }: { pipeline: Pipeline }) {
   const committed = settling ?? pipeline.columns;
   const shown = drag?.columns ?? committed;
   const totals = useMemo(
-    () => Object.fromEntries(STAGE_KEYS.map((s) => [s, columnTotals(s, committed[s])])) as Record<StageKey, ReturnType<typeof columnTotals>>,
+    () =>
+      Object.fromEntries(STAGE_KEYS.map((s) => [s, columnTotals(s, committed[s])])) as Record<
+        StageKey,
+        ReturnType<typeof columnTotals>
+      >,
     [committed],
   );
   const board = useMemo(() => boardTotals(committed), [committed]);
@@ -172,7 +176,11 @@ export function Board({ pipeline }: { pipeline: Pipeline }) {
     setDrag(null);
   };
 
-  const active = drag ? (Object.values(drag.columns).flat().find((d) => d.id === drag.activeId) ?? null) : null;
+  const active = drag
+    ? (Object.values(drag.columns)
+        .flat()
+        .find((d) => d.id === drag.activeId) ?? null)
+    : null;
 
   return (
     <div className={styles.page}>

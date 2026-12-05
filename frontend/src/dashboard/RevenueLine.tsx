@@ -122,7 +122,15 @@ export function RevenueLine({ months }: { months: Month[] }) {
               x={best.label}
               y={best.revenue}
               {...dot}
-              label={{ value: money(best.revenue), position: 'top', offset: 10, fill: '#073B4C', fontSize: 12, fontFamily: 'JetBrains Mono, monospace', fontWeight: 500 }}
+              label={{
+                value: money(best.revenue),
+                position: 'top',
+                offset: 10,
+                fill: '#073B4C',
+                fontSize: 12,
+                fontFamily: 'JetBrains Mono, monospace',
+                fontWeight: 500,
+              }}
             />
           ) : null}
           {current ? (
@@ -131,7 +139,13 @@ export function RevenueLine({ months }: { months: Month[] }) {
               y={current.revenue}
               {...dot}
               label={({ viewBox }: { viewBox?: { x?: number; y?: number } }) => (
-                <text x={(viewBox?.x ?? 0) - 6} y={(viewBox?.y ?? 0) + 26} textAnchor="end" fill="#456C79" fontSize={12}>
+                <text
+                  x={(viewBox?.x ?? 0) - 6}
+                  y={(viewBox?.y ?? 0) + 26}
+                  textAnchor="end"
+                  fill="#456C79"
+                  fontSize={12}
+                >
                   {money(current.revenue)} so far
                 </text>
               )}

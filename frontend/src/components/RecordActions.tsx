@@ -22,7 +22,8 @@ export function MissingRecord({ what, back }: { what: string; back: { to: string
     <div className="missing">
       <h1 style={{ fontSize: 28, fontWeight: 600 }}>{what} not found</h1>
       <p style={{ marginTop: 8, color: 'var(--ink-muted)' }}>
-        It may have been deleted. <Link className="link" to={back.to}>
+        It may have been deleted.{' '}
+        <Link className="link" to={back.to}>
           {back.label}
         </Link>
       </p>

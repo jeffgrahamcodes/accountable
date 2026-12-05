@@ -23,7 +23,11 @@ export function FollowUps({ groups, onDone }: { groups: Dashboard['follow_ups'];
   return (
     <div className={styles.fuList}>
       {shown.map(([key, title]) => (
-        <section key={key} className={`${styles.fuGroup} ${key === 'overdue' ? styles.overdue : ''}`} aria-label={title}>
+        <section
+          key={key}
+          className={`${styles.fuGroup} ${key === 'overdue' ? styles.overdue : ''}`}
+          aria-label={title}
+        >
           <h3>
             {title} <span className={styles.n}>{groups[key].length}</span>
           </h3>

@@ -1,0 +1,89 @@
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubFetch } from '../test/render';
+import { api, ApiError, errorMessage, markServerDown, ServerUnreachableError, useServerDown } from './client';
+
+afterEach(() => vi.unstubAllGlobals());
+
+const UNREACHABLE = "Can't reach the Accountable server. Check it's still running, then refresh.";
+
+/* A fetch that answers every request with this status and body text. */
+function replyWith(status: number, body: string | null) {
+  const answer = async () => new Response(body, { status });
+  vi.stubGlobal('fetch', vi.fn(answer));
+}
+
+describe('a request', () => {
+  it('reads the JSON reply', async () => {
+    stubFetch(() => [{ id: 1, name: 'Harbor Point Logistics' }]);
+    await expect(api.get('/organizations')).resolves.toEqual([{ id: 1, name: 'Harbor Point Logistics' }]);
+  });
+
+  it('sends its body as JSON to the API', async () => {
+    const calls = stubFetch();
+    await api.patch('/contacts/10', { status: 'customer' });
+    await api.post('/activities/5/done');
+    expect(calls).toEqual([
+      { method: 'PATCH', path: '/contacts/10', body: { status: 'customer' } },
+      { method: 'POST', path: '/activities/5/done', body: {} },
+    ]);
+    const [, init] = vi.mocked(fetch).mock.calls[0];
+    expect(init?.headers).toEqual({ 'Content-Type': 'application/json' });
+  });
+
+  it('gives nothing back for an empty reply', async () => {
+    replyWith(204, null);
+    await expect(api.delete('/deals/5')).resolves.toBeUndefined();
+  });
+
+  it("fails with the backend's message and field messages", async () => {
+    replyWith(422, JSON.stringify({ message: 'Check the highlighted fields', fields: { name: 'Enter a name' } }));
+    const error = await api.post('/organizations', { name: '' }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      status: 422,
+      message: 'Check the highlighted fields',
+      fields: { name: 'Enter a name' },
+    });
+  });
+
+  it('fails with no field messages when the backend gives none', async () => {
+    replyWith(404, JSON.stringify({ message: 'No deal with that id' }));
+    await expect(api.get('/deals/999')).rejects.toMatchObject({ status: 404, fields: {} });
+  });
+
+  it("fails as the server can't be reached when the network is down", async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const error = await api.get('/meta').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ServerUnreachableError);
+    expect(errorMessage(error)).toBe(UNREACHABLE);
+  });
+
+  it.each([
+    ['a reply that is not JSON, such as a proxy error page', 502, '<html>Bad gateway</html>'],
+    ['an error without the API error shape', 500, JSON.stringify({ detail: 'Internal Server Error' })],
+  ])("fails as the server can't be reached for %s", async (_case, status, body) => {
+    replyWith(status, body);
+    await expect(api.get('/meta')).rejects.toBeInstanceOf(ServerUnreachableError);
+  });
+});
+
+describe('error messages', () => {
+  it("are the error's own message, or a general one", () => {
+    expect(errorMessage(new ApiError(409, 'An organization with that name already exists'))).toBe(
+      'An organization with that name already exists',
+    );
+    expect(errorMessage('not an error')).toBe('Something went wrong. Try again.');
+  });
+});
+
+describe('the server-down flag', () => {
+  it('stays off until the server is found unreachable, then stays on', () => {
+    const { result } = renderHook(() => useServerDown());
+    expect(result.current).toBe(false);
+    act(() => markServerDown());
+    expect(result.current).toBe(true);
+    act(() => markServerDown());
+    expect(result.current).toBe(true);
+  });
+});

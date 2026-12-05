@@ -33,7 +33,9 @@ test('the sidebar lists the five sections in order, with the current one marked'
   await expect(nav.getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current', 'page');
 });
 
-test('every section and record page has its own address; a refresh keeps the place, and Back works', async ({ page }) => {
+test('every section and record page has its own address; a refresh keeps the place, and Back works', async ({
+  page,
+}) => {
   const [org] = await apiGet<{ id: number; name: string }[]>(page, '/organizations');
   const [contact] = await apiGet<{ id: number; name: string }[]>(page, '/contacts');
   const [deal] = await apiGet<{ id: number; name: string }[]>(page, '/deals');
@@ -64,9 +66,14 @@ test('every section and record page has its own address; a refresh keeps the pla
 test("with the API blocked, the page says it can't reach the server", async ({ page, consoleGuard }) => {
   consoleGuard.allow(/Failed to load resource/);
   // Only the backend's paths: Vite serves the app's own modules from /src/api/ too.
-  await page.route((url) => url.pathname.startsWith('/api/'), (route) => route.abort());
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    (route) => route.abort(),
+  );
   await page.goto('/');
-  await expect(page.getByRole('alert')).toHaveText("Can't reach the Accountable server. Check it's still running, then refresh.");
+  await expect(page.getByRole('alert')).toHaveText(
+    "Can't reach the Accountable server. Check it's still running, then refresh.",
+  );
   // The sidebar still works around it.
   await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
 });

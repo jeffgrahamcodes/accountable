@@ -24,9 +24,23 @@ const PEOPLE: Person[] = [
 
 const columns: DataColumn<Person>[] = [
   { id: 'name', header: 'Name', width: '1fr', cell: (p) => p.name, sortValue: (p) => p.name },
-  { id: 'organization', header: 'Organization', width: '1fr', cell: (p) => p.organization, sortValue: (p) => p.organization },
+  {
+    id: 'organization',
+    header: 'Organization',
+    width: '1fr',
+    cell: (p) => p.organization,
+    sortValue: (p) => p.organization,
+  },
   { id: 'status', header: 'Status', width: '120px', cell: (p) => STATUS[p.status], sortValue: (p) => p.status },
-  { id: 'deals', header: 'Deals', width: '80px', align: 'right', cell: (p) => p.deals, sortValue: (p) => p.deals, sort: 'number' },
+  {
+    id: 'deals',
+    header: 'Deals',
+    width: '80px',
+    align: 'right',
+    cell: (p) => p.deals,
+    sortValue: (p) => p.deals,
+    sort: 'number',
+  },
 ];
 
 const filters: FilterOption<Person>[] = [
@@ -150,7 +164,10 @@ describe('DataTable', () => {
     const user = userEvent.setup();
     render(<Table />);
     const group = screen.getByRole('group', { name: 'Filter by status' });
-    const counts = () => within(group).getAllByRole('button').map((b) => b.textContent);
+    const counts = () =>
+      within(group)
+        .getAllByRole('button')
+        .map((b) => b.textContent);
     expect(counts()).toEqual(['All 4', 'Lead 2', 'Qualified 1', 'Customer 1']);
     await user.click(within(group).getByRole('button', { name: /Lead/ }));
     expect(names()).toEqual(['alan Pierce', 'Priya Raman']);

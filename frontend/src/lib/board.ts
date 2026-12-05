@@ -35,13 +35,7 @@ export function withStage(deal: Deal, stage: StageKey, rules: StageRules): Deal 
 /** Take a card out of wherever it is and put it in a stage's column: just above
     the card beforeId, at the bottom when beforeId is null, or at `fallback` (the
     bottom by default) when the card beforeId isn't in the column. */
-function placeCard(
-  columns: Columns,
-  card: Deal,
-  stage: StageKey,
-  beforeId: number | null,
-  fallback?: number,
-): Columns {
+function placeCard(columns: Columns, card: Deal, stage: StageKey, beforeId: number | null, fallback?: number): Columns {
   const from = stageOf(columns, card.id);
   const next: Columns = from ? { ...columns, [from]: columns[from].filter((d) => d.id !== card.id) } : { ...columns };
   const target = [...next[stage]];

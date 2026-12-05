@@ -1,9 +1,32 @@
-.tile { background: var(--panel); border-radius: var(--radius-panel); padding: 20px 24px 22px; box-shadow: var(--shadow); min-width: 0; }
-.plain { min-width: 0; }
-.label { font-size: 12px; font-weight: 600; color: var(--ink-muted); }
-.value {
-  font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 28px; font-weight: 500;
-  letter-spacing: -.02em; margin: 10px 0 4px; white-space: nowrap;
+.tile {
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  padding: 20px 24px 22px;
+  box-shadow: var(--shadow);
+  min-width: 0;
 }
-.plain .value { font-size: 20px; margin: 6px 0 2px; }
-.sub { font-size: 13px; color: var(--ink-muted); }
+.plain {
+  min-width: 0;
+}
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+.value {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin: 10px 0 4px;
+  white-space: nowrap;
+}
+.plain .value {
+  font-size: 20px;
+  margin: 6px 0 2px;
+}
+.sub {
+  font-size: 13px;
+  color: var(--ink-muted);
+}

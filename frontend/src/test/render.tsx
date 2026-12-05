@@ -6,7 +6,7 @@ import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
-import type { Contact, Meta, Organization } from '../api/types';
+import type { Activity, Contact, Deal, Meta, Organization } from '../api/types';
 
 export const META: Meta = {
   today: '2026-12-03',
@@ -36,7 +36,12 @@ export function organization(id: number, name: string, extra: Partial<Organizati
   };
 }
 
-export function contact(id: number, name: string, organizationId: number | null, extra: Partial<Contact> = {}): Contact {
+export function contact(
+  id: number,
+  name: string,
+  organizationId: number | null,
+  extra: Partial<Contact> = {},
+): Contact {
   return {
     id,
     name,
@@ -48,6 +53,40 @@ export function contact(id: number, name: string, organizationId: number | null,
     status: 'lead',
     deal_count: 0,
     activity_count: 0,
+    ...extra,
+  };
+}
+
+export function deal(id: number, name: string, organizationId: number, extra: Partial<Deal> = {}): Deal {
+  return {
+    id,
+    name,
+    organization_id: organizationId,
+    organization_name: 'Harbor Point',
+    contact_id: null,
+    contact_name: null,
+    stage: 'new',
+    value: 12_000,
+    probability: 10,
+    close_date: '2027-01-15',
+    position: id,
+    expected_revenue: 1_200,
+    late: false,
+    ...extra,
+  };
+}
+
+export function activity(id: number, description: string, extra: Partial<Activity> = {}): Activity {
+  return {
+    id,
+    type: 'note',
+    contact_id: null,
+    deal_id: null,
+    description,
+    occurred_at: '2026-12-01T15:00:00Z',
+    follow_up_date: null,
+    done: false,
+    follow_up_state: null,
     ...extra,
   };
 }
@@ -67,7 +106,9 @@ export function renderWithData(ui: ReactElement, data: [QueryKey, unknown][] = [
 }
 
 /* A fetch that answers every request with the given body, and records what was sent. */
-export function stubFetch(reply: (path: string, body: unknown) => unknown = (_p, body) => ({ id: 99, ...(body as object) })) {
+export function stubFetch(
+  reply: (path: string, body: unknown) => unknown = (_p, body) => ({ id: 99, ...(body as object) }),
+) {
   const calls: { method: string; path: string; body: unknown }[] = [];
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input).replace(/^\/api/, '');

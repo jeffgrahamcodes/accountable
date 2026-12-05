@@ -46,9 +46,17 @@ export function Dashboard() {
     <>
       {header}
       <section className={styles.figures} aria-label="Key figures">
-        <FigureTile label="Open pipeline" value={money(d.open_pipeline.value)} sub={plural(d.open_pipeline.count, 'open deal')} />
+        <FigureTile
+          label="Open pipeline"
+          value={money(d.open_pipeline.value)}
+          sub={plural(d.open_pipeline.count, 'open deal')}
+        />
         <FigureTile label="Expected revenue" value={money(d.expected_revenue)} sub="Value times probability" />
-        <FigureTile label="Won this month" value={money(d.won_this_month.value)} sub={plural(d.won_this_month.count, 'deal')} />
+        <FigureTile
+          label="Won this month"
+          value={money(d.won_this_month.value)}
+          sub={plural(d.won_this_month.count, 'deal')}
+        />
         <FigureTile
           label="Win rate"
           value={d.win_rate.percent === null ? '0%' : `${d.win_rate.percent}%`}
@@ -66,7 +74,9 @@ export function Dashboard() {
             <h2 id="revenue-title" className={styles.panelTitle}>
               Revenue won, last 12 months
             </h2>
-            {current ? <span className={styles.note}>{monthLong(current.month).split(' ')[0]} so far is dashed</span> : null}
+            {current ? (
+              <span className={styles.note}>{monthLong(current.month).split(' ')[0]} so far is dashed</span>
+            ) : null}
           </div>
           <RevenueLine months={d.months} />
         </section>

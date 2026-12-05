@@ -72,8 +72,8 @@ def create_contact(conn: Connection, data: ContactIn) -> dict:
     _check_organization(conn, data.organization_id)
     stamp = clock.real_now()
     contact_id = conn.execute(
-        insert(contacts).values(**data.model_dump(), created_at=stamp, updated_at=stamp)
-    ).inserted_primary_key[0]
+        insert(contacts).values(**data.model_dump(), created_at=stamp, updated_at=stamp).returning(contacts.c.id)
+    ).scalar_one()
     return get_contact(conn, contact_id)
 
 

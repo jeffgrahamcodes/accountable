@@ -1,8 +1,7 @@
 """Places in columns: dropped before a card, or at the bottom, with no gaps."""
 
-from sqlalchemy import select
-
 from accountable.schema import deals
+from sqlalchemy import select
 
 
 def column(engine, stage) -> list[tuple[str, int]]:

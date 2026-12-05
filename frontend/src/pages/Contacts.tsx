@@ -46,7 +46,13 @@ const columns: DataColumn<Contact>[] = [
     cell: (c) => <OrganizationLink id={c.organization_id} name={c.organization_name} />,
     sortValue: (c) => c.organization_name,
   },
-  { id: 'job_title', header: 'Job title', width: 'minmax(150px, 1.4fr)', cell: (c) => c.job_title, sortValue: (c) => c.job_title },
+  {
+    id: 'job_title',
+    header: 'Job title',
+    width: 'minmax(150px, 1.4fr)',
+    cell: (c) => c.job_title,
+    sortValue: (c) => c.job_title,
+  },
   {
     id: 'email',
     header: 'Email',
@@ -79,7 +85,8 @@ const filters: FilterOption<Contact>[] = [
 ];
 
 const byName = (a: Contact, b: Contact) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
-const text = (c: Contact) => rowText([c.name, c.organization_name, c.job_title, c.email, c.phone, STATUS_LABELS[c.status]]);
+const text = (c: Contact) =>
+  rowText([c.name, c.organization_name, c.job_title, c.email, c.phone, STATUS_LABELS[c.status]]);
 
 export function Contacts() {
   const navigate = useNavigate();
@@ -117,7 +124,10 @@ export function Contacts() {
         <ContactForm contact={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />
       ) : null}
       {deleting ? (
-        <DeleteDialog target={{ kind: 'contact', id: deleting.id, name: deleting.name }} onClose={() => setDeleting(null)} />
+        <DeleteDialog
+          target={{ kind: 'contact', id: deleting.id, name: deleting.name }}
+          onClose={() => setDeleting(null)}
+        />
       ) : null}
     </div>
   );

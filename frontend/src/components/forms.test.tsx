@@ -185,7 +185,10 @@ describe('the deal form', () => {
 
   it('fills in fields from context', () => {
     stubFetch();
-    renderWithData(<DealForm defaults={{ organization_id: 1, contact_id: 11, stage: 'proposal' }} onClose={vi.fn()} />, LISTS);
+    renderWithData(
+      <DealForm defaults={{ organization_id: 1, contact_id: 11, stage: 'proposal' }} onClose={vi.fn()} />,
+      LISTS,
+    );
     expect(screen.getByRole('combobox', { name: /Organization/ })).toHaveTextContent('Harbor Point Logistics');
     expect(screen.getByRole('combobox', { name: /Main contact/ })).toHaveTextContent('Priya Raman');
     expect(screen.getByLabelText(/Stage/)).toHaveValue('proposal');
@@ -217,7 +220,9 @@ describe('a duplicate organization name', () => {
     renderWithData(<OrganizationForm onClose={vi.fn()} />, LISTS);
     await userEvent.type(screen.getByLabelText(/Name/), 'harbor POINT logistics');
     await save();
-    expect(await screen.findByText('An organization called Harbor Point Logistics already exists.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('An organization called Harbor Point Logistics already exists.'),
+    ).toBeInTheDocument();
     expect(calls).toEqual([]);
   });
 

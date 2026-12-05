@@ -1,6 +1,20 @@
 .empty {
-  font-family: var(--serif); font-style: italic; font-size: 20px; line-height: 1.35;
-  color: var(--ink-muted); padding: 48px 24px; text-align: center;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 20px;
+  line-height: 1.35;
+  color: var(--ink-muted);
+  padding: 48px 24px;
+  text-align: center;
 }
-.empty :global(.link), .empty button { font-family: var(--sans); font-style: normal; font-size: 14px; }
-.compact { font-size: 17px; padding: 20px 8px; text-align: left; }
+.empty :global(.link),
+.empty button {
+  font-family: var(--sans);
+  font-style: normal;
+  font-size: 14px;
+}
+.compact {
+  font-size: 17px;
+  padding: 20px 8px;
+  text-align: left;
+}

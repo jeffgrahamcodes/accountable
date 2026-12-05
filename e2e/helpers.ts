@@ -38,7 +38,10 @@ export function dialog(page: Page): Locator {
 export async function pick(page: Page, label: RegExp, item: string) {
   await page.getByRole('combobox', { name: label }).click();
   await page.getByRole('listbox').locator('..').getByPlaceholder('Search').fill(item);
-  await page.getByRole('option', { name: new RegExp(item.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).first().click();
+  await page
+    .getByRole('option', { name: new RegExp(item.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })
+    .first()
+    .click();
 }
 
 export async function save(page: Page) {

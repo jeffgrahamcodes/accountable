@@ -107,9 +107,7 @@ def contact_timeline(conn: Connection, contact_id: int) -> list[dict]:
     _exists(conn, contacts, contact_id, "contact")
     their_deals = select(deals.c.id).where(deals.c.contact_id == contact_id)
     return _merge(
-        _activity_entries(
-            conn, or_(activities.c.contact_id == contact_id, activities.c.deal_id.in_(their_deals))
-        ),
+        _activity_entries(conn, or_(activities.c.contact_id == contact_id, activities.c.deal_id.in_(their_deals))),
         _stage_entries(conn, stage_changes.c.deal_id.in_(their_deals)),
     )
 

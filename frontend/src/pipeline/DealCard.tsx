@@ -30,7 +30,9 @@ export const CardView = memo(function CardView({ deal, today, lifted = false }: 
         <span className="mono">{deal.probability}%</span>
       </div>
       <div className={styles.cardFoot}>
-        <span className={deal.late ? styles.lateDate : undefined}>{formatDate(deal.close_date, today, { short: true })}</span>
+        <span className={deal.late ? styles.lateDate : undefined}>
+          {formatDate(deal.close_date, today, { short: true })}
+        </span>
         {deal.late ? <LateLabel /> : null}
         {deal.contact_name ? (
           <span className={styles.avatar} title={`Main contact: ${deal.contact_name}`}>
@@ -77,6 +79,9 @@ export const DealCard = memo(function DealCard({ deal, today, onOpen }: Props) {
       data-deal-id={deal.id}
       {...attributes}
       {...listeners}
+      // dnd-kit's attributes already make the card a focusable button; said here too, so the markup shows it.
+      role="button"
+      tabIndex={0}
       aria-roledescription="deal card"
       aria-label={label}
       onKeyDown={onKeyDown}

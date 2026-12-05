@@ -8,7 +8,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { type ChangeEvent, type FormEvent, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { useLogActivity } from '../api/hooks';
@@ -43,7 +43,7 @@ export function LogActivity({ on }: { on: { contact_id: number } | { deal_id: nu
     return () => clearInterval(tick);
   }, [form]);
 
-  const submit = form.handleSubmit(async (values) => {
+  const save = async (values: ActivityValues) => {
     const input = activityInput(values);
     if (!timeChosen.current) input.occurred_at = new Date().toISOString();
     try {
@@ -54,7 +54,14 @@ export function LogActivity({ on }: { on: { contact_id: number } | { deal_id: nu
     } catch (error) {
       showSaveError(error, form.setError, ACTIVITY_FIELDS);
     }
-  });
+  };
+  // timeChosen is a ref, so it's used only inside these event handlers, never while rendering.
+  const submit = (event: FormEvent<HTMLFormElement>) => form.handleSubmit(save)(event);
+  const occurredAt = form.register('occurred_at');
+  const chooseTime = (event: ChangeEvent<HTMLInputElement>) => {
+    timeChosen.current = true;
+    return occurredAt.onChange(event);
+  };
 
   return (
     <form className={styles.box} onSubmit={submit} noValidate aria-labelledby="log-title">
@@ -79,16 +86,7 @@ export function LogActivity({ on }: { on: { contact_id: number } | { deal_id: nu
       </Field>
       <div className={styles.row}>
         <Field id={WHEN_ID} label="Date and time" required error={errors.occurred_at?.message}>
-          <input
-            id={WHEN_ID}
-            className="input mono"
-            type="datetime-local"
-            {...form.register('occurred_at', {
-              onChange: () => {
-                timeChosen.current = true;
-              },
-            })}
-          />
+          <input id={WHEN_ID} className="input mono" type="datetime-local" {...occurredAt} onChange={chooseTime} />
         </Field>
         <Field id="log-follow-up" label="Follow-up date" error={errors.follow_up_date?.message}>
           <input id="log-follow-up" className="input mono" type="date" {...form.register('follow_up_date')} />

@@ -7,7 +7,10 @@ export function NotFound() {
     <>
       <PageHeader title="Page not found" />
       <EmptyState>
-        There's nothing at this address. <Link className="link" to="/">Go to the dashboard</Link>
+        There's nothing at this address.{' '}
+        <Link className="link" to="/">
+          Go to the dashboard
+        </Link>
       </EmptyState>
     </>
   );

@@ -1,0 +1,6 @@
+# Prettier formats the app's own code: the frontend, the end-to-end tests and the scripts.
+/*
+!/frontend/
+!/e2e/
+!/scripts/
+!/eslint.config.js

@@ -41,10 +41,11 @@ const dealDetail = (activities: number, changes: number): DealDetail => ({
 const text = () => screen.getByRole('alertdialog').textContent;
 
 describe('DeleteDialog', () => {
-  it("blocks an organization with deals and offers only Close", () => {
-    renderWithData(<DeleteDialog target={{ kind: 'organization', id: 1, name: 'Harbor Point Logistics' }} onClose={vi.fn()} />, [
-      [['organizations', 1], orgDetail(4, 3)],
-    ]);
+  it('blocks an organization with deals and offers only Close', () => {
+    renderWithData(
+      <DeleteDialog target={{ kind: 'organization', id: 1, name: 'Harbor Point Logistics' }} onClose={vi.fn()} />,
+      [[['organizations', 1], orgDetail(4, 3)]],
+    );
     expect(text()).toContain(
       'Harbor Point Logistics has 4 deals. Move them to another organization or delete them first, then delete Harbor Point Logistics.',
     );
@@ -54,9 +55,10 @@ describe('DeleteDialog', () => {
   });
 
   it('keeps an organization without deals and its contacts', () => {
-    renderWithData(<DeleteDialog target={{ kind: 'organization', id: 1, name: 'Harbor Point Logistics' }} onClose={vi.fn()} />, [
-      [['organizations', 1], orgDetail(0, 3)],
-    ]);
+    renderWithData(
+      <DeleteDialog target={{ kind: 'organization', id: 1, name: 'Harbor Point Logistics' }} onClose={vi.fn()} />,
+      [[['organizations', 1], orgDetail(0, 3)]],
+    );
     expect(text()).toContain('Delete Harbor Point Logistics?');
     expect(text()).toContain('Its 3 contacts will be kept, with no organization.');
     expect(text()).toContain("This can't be undone.");
@@ -72,16 +74,20 @@ describe('DeleteDialog', () => {
   });
 
   it('words a deal with real counts', () => {
-    renderWithData(<DeleteDialog target={{ kind: 'deal', id: 5, name: 'Harbor Point: annual subscription' }} onClose={vi.fn()} />, [
-      [['deals', 5], dealDetail(5, 3)],
-    ]);
+    renderWithData(
+      <DeleteDialog target={{ kind: 'deal', id: 5, name: 'Harbor Point: annual subscription' }} onClose={vi.fn()} />,
+      [[['deals', 5], dealDetail(5, 3)]],
+    );
     expect(text()).toContain('Delete Harbor Point: annual subscription?');
     expect(text()).toContain('Its 5 activities and 3 stage changes will be deleted.');
   });
 
   it('words an activity by its type and date', () => {
     renderWithData(
-      <DeleteDialog target={{ kind: 'activity', id: 7, type: 'call', at: new Date(2026, 11, 2, 10, 0).toISOString() }} onClose={vi.fn()} />,
+      <DeleteDialog
+        target={{ kind: 'activity', id: 7, type: 'call', at: new Date(2026, 11, 2, 10, 0).toISOString() }}
+        onClose={vi.fn()}
+      />,
     );
     expect(text()).toContain('Delete this call from Dec 2?');
     expect(text()).toContain("This can't be undone.");
@@ -103,9 +109,10 @@ describe('DeleteDialog', () => {
     expect(text()).toContain('Its 2 stage changes will be deleted.');
     expect(text()).not.toContain('activit');
     unmount();
-    renderWithData(<DeleteDialog target={{ kind: 'organization', id: 1, name: 'Harbor Point Logistics' }} onClose={vi.fn()} />, [
-      [['organizations', 1], orgDetail(0, 0)],
-    ]);
+    renderWithData(
+      <DeleteDialog target={{ kind: 'organization', id: 1, name: 'Harbor Point Logistics' }} onClose={vi.fn()} />,
+      [[['organizations', 1], orgDetail(0, 0)]],
+    );
     expect(text()).toContain('Delete Harbor Point Logistics?');
     expect(text()).not.toContain('contact');
   });
@@ -125,11 +132,18 @@ describe('DeleteDialog', () => {
         () =>
           new Promise<Response>((resolve) => {
             answer = () =>
-              resolve(new Response(JSON.stringify(orgDetail(4, 3)), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+              resolve(
+                new Response(JSON.stringify(orgDetail(4, 3)), {
+                  status: 200,
+                  headers: { 'Content-Type': 'application/json' },
+                }),
+              );
           }),
       ),
     );
-    renderWithData(<DeleteDialog target={{ kind: 'organization', id: 1, name: 'Harbor Point Logistics' }} onClose={vi.fn()} />);
+    renderWithData(
+      <DeleteDialog target={{ kind: 'organization', id: 1, name: 'Harbor Point Logistics' }} onClose={vi.fn()} />,
+    );
     await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
     answer();
     expect(await screen.findByRole('button', { name: 'Close' })).toHaveFocus();
@@ -140,7 +154,11 @@ describe('DeleteDialog', () => {
     const onClose = vi.fn();
     const onDeleted = vi.fn();
     renderWithData(
-      <DeleteDialog target={{ kind: 'deal', id: 5, name: 'Harbor Point: annual subscription' }} onClose={onClose} onDeleted={onDeleted} />,
+      <DeleteDialog
+        target={{ kind: 'deal', id: 5, name: 'Harbor Point: annual subscription' }}
+        onClose={onClose}
+        onDeleted={onDeleted}
+      />,
       [[['deals', 5], dealDetail(1, 1)]],
     );
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }));

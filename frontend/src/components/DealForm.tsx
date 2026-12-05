@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo } from 'react';
+import type { UseFormReturn } from 'react-hook-form';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { useContacts, useOrganizations, useSaveDeal } from '../api/hooks';
 import type { Deal, DealDetail, StageKey } from '../api/types';
 import { isOpenStage, STAGE_KEYS } from '../api/types';
+import type { Stages } from '../lib/meta';
 import { useStages, useToday } from '../lib/meta';
 import { MAX_VALUE, parseMoney } from '../lib/validation';
 import { showSaveError } from './formErrors';
@@ -27,7 +29,10 @@ interface Props {
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Enter a name'),
-  organization_id: z.number().nullable().refine((v) => v !== null, 'Pick an organization'),
+  organization_id: z
+    .number()
+    .nullable()
+    .refine((v) => v !== null, 'Pick an organization'),
   contact_id: z.number().nullable(),
   stage: z.enum(STAGE_KEYS, { error: 'Pick a stage' }),
   value: z
@@ -42,58 +47,49 @@ const schema = z.object({
 
 type Values = z.input<typeof schema>;
 type Output = z.output<typeof schema>;
+type DealFormApi = UseFormReturn<Values, unknown, Output>;
 const FIELDS = ['name', 'organization_id', 'contact_id', 'stage', 'value', 'probability', 'close_date'] as const;
 
+function startingValues(
+  deal: Deal | undefined,
+  defaults: DealDefaults | undefined,
+  stages: Stages,
+  today: string,
+): Values {
+  if (deal) {
+    return {
+      name: deal.name,
+      organization_id: deal.organization_id,
+      contact_id: deal.contact_id,
+      stage: deal.stage,
+      value: deal.value.toLocaleString('en-US'),
+      probability: String(deal.probability),
+      close_date: deal.close_date,
+    };
+  }
+  const stage = defaults?.stage ?? 'new';
+  return {
+    name: '',
+    organization_id: defaults?.organization_id ?? null,
+    contact_id: defaults?.contact_id ?? null,
+    stage,
+    value: '',
+    probability: String(stages.probability(stage)),
+    close_date: isOpenStage(stage) ? '' : today,
+  };
+}
+
 export function DealForm({ deal, defaults, onClose, onSaved }: Props) {
-  const organizations = useOrganizations();
-  const contacts = useContacts();
   const stages = useStages();
   const today = useToday();
   const save = useSaveDeal(deal?.id);
 
-  const startStage = deal?.stage ?? defaults?.stage ?? 'new';
   const form = useForm<Values, unknown, Output>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      name: deal?.name ?? '',
-      organization_id: deal?.organization_id ?? defaults?.organization_id ?? null,
-      contact_id: deal ? deal.contact_id : (defaults?.contact_id ?? null),
-      stage: startStage,
-      value: deal ? deal.value.toLocaleString('en-US') : '',
-      probability: String(deal?.probability ?? stages.probability(startStage)),
-      close_date: deal?.close_date ?? (isOpenStage(startStage) ? '' : today),
-    },
+    defaultValues: startingValues(deal, defaults, stages, today),
   });
   const { errors } = form.formState;
-  const organizationId = useWatch({ control: form.control, name: 'organization_id' });
   const stage = useWatch({ control: form.control, name: 'stage' });
-
-  const organizationItems = useMemo(
-    () => (organizations.data ?? []).map((o) => ({ value: o.id, label: o.name, hint: o.industry })),
-    [organizations.data],
-  );
-  // The main contact list shows only the chosen organization's contacts.
-  const contactItems = useMemo(() => {
-    if (organizationId === null) return [];
-    const theirs = (contacts.data ?? []).filter((c) => c.organization_id === organizationId);
-    const items = theirs.map((c) => ({ value: c.id, label: c.name, hint: c.job_title }));
-    // A main contact who has since moved organization stays on the deal.
-    if (deal?.contact_id && deal.organization_id === organizationId && !theirs.some((c) => c.id === deal.contact_id)) {
-      items.unshift({ value: deal.contact_id, label: deal.contact_name ?? 'Main contact', hint: null });
-    }
-    return items;
-  }, [contacts.data, organizationId, deal]);
-
-  const pickOrganization = (next: number | null) => {
-    form.setValue('organization_id', next, { shouldValidate: form.formState.isSubmitted });
-    const contactId = form.getValues('contact_id');
-    if (contactId === null) return;
-    // The deal's own main contact stays with the deal's own organization, even if
-    // they've since moved organization (decision 3), as the backend keeps them.
-    const keptOnDeal = deal?.contact_id === contactId && deal.organization_id === next;
-    const worksThere = (contacts.data ?? []).some((c) => c.id === contactId && c.organization_id === next);
-    if (!keptOnDeal && !worksThere) form.setValue('contact_id', null);
-  };
 
   // Picking a stage fills in its usual probability, and for Won or Lost today's date.
   const pickStage = (next: StageKey) => {
@@ -126,6 +122,7 @@ export function DealForm({ deal, defaults, onClose, onSaved }: Props) {
     <RecordDialog
       title={deal ? 'Edit deal' : 'Add deal'}
       description={deal ? `Change ${deal.name}.` : 'A potential sale. Its stage sets the usual probability of close.'}
+      initialFocusId="deal-name"
       onClose={onClose}
     >
       <form className={formStyles.form} onSubmit={submit} noValidate>
@@ -133,49 +130,13 @@ export function DealForm({ deal, defaults, onClose, onSaved }: Props) {
           <input
             id="deal-name"
             className="input"
-            autoFocus
             autoComplete="off"
             placeholder="Harbor Point: annual subscription"
             aria-invalid={Boolean(errors.name) || undefined}
             {...form.register('name')}
           />
         </Field>
-        <Field id="deal-org" labelId="deal-org-label" label="Organization" required error={errors.organization_id?.message}>
-          <Controller
-            control={form.control}
-            name="organization_id"
-            render={({ field }) => (
-              <Picker
-                id="deal-org"
-                labelId="deal-org-label"
-                items={organizationItems}
-                value={field.value}
-                onChange={pickOrganization}
-                placeholder="Search organizations"
-                emptyText="No organizations match."
-                invalid={Boolean(errors.organization_id)}
-              />
-            )}
-          />
-        </Field>
-        <Field id="deal-contact" labelId="deal-contact-label" label="Main contact" error={errors.contact_id?.message}>
-          <Controller
-            control={form.control}
-            name="contact_id"
-            render={({ field }) => (
-              <Picker
-                id="deal-contact"
-                labelId="deal-contact-label"
-                items={contactItems}
-                value={field.value}
-                onChange={field.onChange}
-                placeholder={organizationId === null ? 'Pick an organization first' : 'No main contact'}
-                emptyText={organizationId === null ? 'Pick an organization first.' : 'No contacts at this organization.'}
-                clearLabel="No main contact"
-              />
-            )}
-          />
-        </Field>
+        <OrganizationAndContactFields form={form} deal={deal} />
         <Field id="deal-stage" label="Stage" required error={errors.stage?.message}>
           <select
             id="deal-stage"
@@ -212,7 +173,12 @@ export function DealForm({ deal, defaults, onClose, onSaved }: Props) {
             {...form.register('probability')}
           />
         </Field>
-        <Field id="deal-close" label={closed ? 'Close date' : 'Expected close date'} required error={errors.close_date?.message}>
+        <Field
+          id="deal-close"
+          label={closed ? 'Close date' : 'Expected close date'}
+          required
+          error={errors.close_date?.message}
+        >
           <input
             id="deal-close"
             className="input mono"
@@ -224,5 +190,87 @@ export function DealForm({ deal, defaults, onClose, onSaved }: Props) {
         <DialogFooter saving={save.isPending} />
       </form>
     </RecordDialog>
+  );
+}
+
+/* The deal's organization, and its main contact picked from that organization's contacts. */
+function OrganizationAndContactFields({ form, deal }: { form: DealFormApi; deal?: Deal }) {
+  const organizations = useOrganizations();
+  const contacts = useContacts();
+  const { errors } = form.formState;
+  const organizationId = useWatch({ control: form.control, name: 'organization_id' });
+
+  const organizationItems = useMemo(
+    () => (organizations.data ?? []).map((o) => ({ value: o.id, label: o.name, hint: o.industry })),
+    [organizations.data],
+  );
+  // The main contact list shows only the chosen organization's contacts.
+  const contactItems = useMemo(() => {
+    if (organizationId === null) return [];
+    const theirs = (contacts.data ?? []).filter((c) => c.organization_id === organizationId);
+    const items = theirs.map((c) => ({ value: c.id, label: c.name, hint: c.job_title }));
+    // A main contact who has since moved organization stays on the deal.
+    if (deal?.contact_id && deal.organization_id === organizationId && !theirs.some((c) => c.id === deal.contact_id)) {
+      items.unshift({ value: deal.contact_id, label: deal.contact_name ?? 'Main contact', hint: null });
+    }
+    return items;
+  }, [contacts.data, organizationId, deal]);
+
+  const pickOrganization = (next: number | null) => {
+    form.setValue('organization_id', next, { shouldValidate: form.formState.isSubmitted });
+    const contactId = form.getValues('contact_id');
+    if (contactId === null) return;
+    // The deal's own main contact stays with the deal's own organization, even if
+    // they've since moved organization (decision 3), as the backend keeps them.
+    const keptOnDeal = deal?.contact_id === contactId && deal.organization_id === next;
+    const worksThere = (contacts.data ?? []).some((c) => c.id === contactId && c.organization_id === next);
+    if (!keptOnDeal && !worksThere) form.setValue('contact_id', null);
+  };
+
+  return (
+    <>
+      <Field
+        id="deal-org"
+        labelId="deal-org-label"
+        label="Organization"
+        required
+        error={errors.organization_id?.message}
+      >
+        <Controller
+          control={form.control}
+          name="organization_id"
+          render={({ field }) => (
+            <Picker
+              id="deal-org"
+              labelId="deal-org-label"
+              items={organizationItems}
+              value={field.value}
+              onChange={pickOrganization}
+              placeholder="Search organizations"
+              emptyText="No organizations match."
+              invalid={Boolean(errors.organization_id)}
+            />
+          )}
+        />
+      </Field>
+      <Field id="deal-contact" labelId="deal-contact-label" label="Main contact" error={errors.contact_id?.message}>
+        <Controller
+          control={form.control}
+          name="contact_id"
+          render={({ field }) => (
+            <Picker
+              id="deal-contact"
+              labelId="deal-contact-label"
+              items={contactItems}
+              value={field.value}
+              onChange={field.onChange}
+              placeholder={organizationId === null ? 'Pick an organization first' : 'No main contact'}
+              emptyText={organizationId === null ? 'Pick an organization first.' : 'No contacts at this organization.'}
+              clearLabel="No main contact"
+            />
+          )}
+        />
+      </Field>
+    </>
   );
 }

@@ -7,6 +7,7 @@ Install these once:
 - [Node.js](https://nodejs.org) 24 or later
 - [uv](https://docs.astral.sh/uv/getting-started/installation/), the Python package manager
 - [Google Chrome](https://www.google.com/chrome/), for the end-to-end tests
+- [gitleaks](https://github.com/gitleaks/gitleaks#installing), for `npm run check` (`brew install gitleaks` on a Mac)
 
 Then, from this folder:
 
@@ -19,7 +20,8 @@ The first run installs the packages it needs (this needs the internet), creates 
 Other commands:
 
 - `npm run seed` replaces all the data with fresh sample data. It works while the app is running; refresh the browser to see it. Run it after updating the app too, because it rebuilds the tables.
-- `npm test` runs the backend, frontend and end-to-end tests. The tests use their own ports (8100 and 5180) and their own database (`tmp/e2e.db`), so they never touch your data and work while `npm run dev` is running.
+- `npm test` runs the backend, frontend and end-to-end tests, and fails if unit test coverage is under 80%. The tests use their own ports (8100 and 5180) and their own database (`tmp/e2e.db`), so they never touch your data and work while `npm run dev` is running.
+- `npm run check` runs the code checks and then `npm test`; `npm run check:quick` skips the end-to-end tests. `npm run format` fixes the formatting.
 
 If a port is taken (8000 or 5173), the server stops and says which port. Close whatever is using it and run `npm run dev` again.
 
@@ -94,3 +96,14 @@ Not tested here: the one command on Windows and Linux. The scripts are written f
 
 - **Docs reorganized.** The MVP's `intent.md` and `plan.md` moved to `docs/changes/mvp/`. `docs/spec.md` now describes the whole product as it stands, including the problem it solves, the plan's conventions, the review fixes and the decisions made during the build. `AGENTS.md` says to read the spec first and only the current branch's change folder, and `docs/REVIEW.md` flags code the spec doesn't describe.
 - **Coding standards.** `docs/STANDARDS.md` says how code is written here. `AGENTS.md` points to it, and `docs/REVIEW.md` checks every change against it.
+- **Checks.** `npm run check` runs Prettier and ESLint (typescript-eslint, React Hooks and jsx-a11y recommended rules), tsc, ruff format and check, ty, a complexity limit of 15 per function, gitleaks, and `npm test` with at least 80% unit test coverage. `npm run check:quick` skips the end-to-end tests and `npm run format` fixes the formatting. Everything they found was fixed without loosening a rule:
+  - Prettier and ruff reformatted the code, mostly by expanding one-line CSS rules.
+  - The seed's `build` (complexity 49) is split into single-purpose steps over typed dataclasses. The sample data is byte-identical to before.
+  - ContactForm, DealForm, OrganizationForm, DeleteDialog, DataTable and ContactPage were split into smaller pieces to get under 15.
+  - The forms focus their first field through RecordDialog instead of `autoFocus`, with the same field focused as before.
+  - LogActivity reads its "time chosen" ref only in event handlers.
+  - Picker's combobox names the popup it controls, and DealCard states its button role.
+  - The backend's 37 type errors are fixed. The PATCH models refuse an explicit null with a validator instead of `# type: ignore` (now tested), new rows' ids come from `RETURNING`, and the stages are typed.
+  - Frontend unit tests went from 76 to 374, and coverage from 46% to about 97% of statements. The backend has 147 tests at 95% coverage.
+- **Versions.** ESLint stays on 9, because eslint-plugin-jsx-a11y doesn't support 10 yet. typescript-eslint doesn't run on TypeScript 7, which has no JavaScript API, so npm installs TypeScript 6 at the root for it, as its peer dependency. tsc still runs TypeScript 7 from `frontend/`.
+- **One ESLint warning remains**: react-hooks/incompatible-library on TanStack Table's `useReactTable`. It's about React Compiler, which this app doesn't use, and it's a warning, so the check passes.

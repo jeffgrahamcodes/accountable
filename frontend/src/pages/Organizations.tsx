@@ -32,7 +32,13 @@ const columns: DataColumn<Organization>[] = [
     cell: (o) => <span className={styles.nameCell}>{o.name}</span>,
     sortValue: (o) => o.name,
   },
-  { id: 'industry', header: 'Industry', width: 'minmax(140px, 1.3fr)', cell: (o) => o.industry, sortValue: (o) => o.industry },
+  {
+    id: 'industry',
+    header: 'Industry',
+    width: 'minmax(140px, 1.3fr)',
+    cell: (o) => o.industry,
+    sortValue: (o) => o.industry,
+  },
   {
     id: 'website',
     header: 'Website',
@@ -71,7 +77,14 @@ const columns: DataColumn<Organization>[] = [
 
 const byName = (a: Organization, b: Organization) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' });
 const text = (o: Organization) =>
-  rowText([o.name, o.industry, o.website && websiteLabel(o.website), o.contact_count, o.open_deal_count, money(o.open_value)]);
+  rowText([
+    o.name,
+    o.industry,
+    o.website && websiteLabel(o.website),
+    o.contact_count,
+    o.open_deal_count,
+    money(o.open_value),
+  ]);
 
 export function Organizations() {
   const navigate = useNavigate();
@@ -107,7 +120,10 @@ export function Organizations() {
         <OrganizationForm organization={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />
       ) : null}
       {deleting ? (
-        <DeleteDialog target={{ kind: 'organization', id: deleting.id, name: deleting.name }} onClose={() => setDeleting(null)} />
+        <DeleteDialog
+          target={{ kind: 'organization', id: deleting.id, name: deleting.name }}
+          onClose={() => setDeleting(null)}
+        />
       ) : null}
     </div>
   );

@@ -104,7 +104,9 @@ export function useDashboard() {
 export function useSaveOrganization(id?: number) {
   return useMutation({
     mutationFn: (input: OrganizationInput) =>
-      id ? api.patch<OrganizationDetail>(`/organizations/${id}`, input) : api.post<OrganizationDetail>('/organizations', input),
+      id
+        ? api.patch<OrganizationDetail>(`/organizations/${id}`, input)
+        : api.post<OrganizationDetail>('/organizations', input),
   });
 }
 

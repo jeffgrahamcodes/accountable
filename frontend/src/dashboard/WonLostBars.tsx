@@ -66,8 +66,22 @@ export function WonLostBars({ months }: { months: Month[] }) {
           />
           <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} tickCount={4} width={28} />
           <Tooltip content={BarsTip} cursor={{ fill: '#F5F8F9' }} isAnimationActive={false} />
-          <Bar dataKey="won" name="Won" fill="#06D6A0" radius={[4, 4, 0, 0]} maxBarSize={9} isAnimationActive={!reduced} />
-          <Bar dataKey="lost" name="Lost" fill="#CDD8DB" radius={[4, 4, 0, 0]} maxBarSize={9} isAnimationActive={!reduced} />
+          <Bar
+            dataKey="won"
+            name="Won"
+            fill="#06D6A0"
+            radius={[4, 4, 0, 0]}
+            maxBarSize={9}
+            isAnimationActive={!reduced}
+          />
+          <Bar
+            dataKey="lost"
+            name="Lost"
+            fill="#CDD8DB"
+            radius={[4, 4, 0, 0]}
+            maxBarSize={9}
+            isAnimationActive={!reduced}
+          />
         </BarChart>
       </ResponsiveContainer>
     </div>

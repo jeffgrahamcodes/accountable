@@ -170,7 +170,8 @@ def create_deal(conn: Connection, data: DealIn) -> dict:
         close_date = data.close_date or clock.today()
     stamp = clock.real_now()
     deal_id = conn.execute(
-        insert(deals).values(
+        insert(deals)
+        .values(
             name=data.name,
             organization_id=data.organization_id,
             contact_id=data.contact_id,
@@ -182,7 +183,8 @@ def create_deal(conn: Connection, data: DealIn) -> dict:
             created_at=stamp,
             updated_at=stamp,
         )
-    ).inserted_primary_key[0]
+        .returning(deals.c.id)
+    ).scalar_one()
     _place_at_top(conn, deal_id, data.stage)
     return get_deal(conn, deal_id)
 
@@ -208,9 +210,10 @@ def update_deal(conn: Connection, deal_id: int, patch: DealPatch) -> dict:
     if "contact_id" in sent and sent["contact_id"] != deal.contact_id:
         _check_main_contact(conn, sent["contact_id"], organization_id, org_name)
         values["contact_id"] = sent["contact_id"]
-    elif org_changed and deal.contact_id is not None:
-        if _contact_organization(conn, deal.contact_id) != organization_id:
-            values["contact_id"] = None
+    elif (
+        org_changed and deal.contact_id is not None and _contact_organization(conn, deal.contact_id) != organization_id
+    ):
+        values["contact_id"] = None
 
     to_stage = sent.get("stage", deal.stage)
     if to_stage != deal.stage:
@@ -218,9 +221,7 @@ def update_deal(conn: Connection, deal_id: int, patch: DealPatch) -> dict:
         # today when Won or Lost is picked, and the person may change it, even back
         # to the saved date. Without one, Won and Lost take today.
         values.update(
-            change_stage(
-                conn, deal, to_stage, probability=sent.get("probability"), close_date=sent.get("close_date")
-            )
+            change_stage(conn, deal, to_stage, probability=sent.get("probability"), close_date=sent.get("close_date"))
         )
     else:
         if "probability" in sent and sent["probability"] is not None and deal.stage in OPEN:

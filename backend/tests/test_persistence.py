@@ -1,13 +1,12 @@
 """Every change is kept: it's all there through a new engine on the same file, as
 after a restart. A missing database file is created and seeded on startup."""
 
-from fastapi.testclient import TestClient
-from sqlalchemy import select
-
 from accountable import db
 from accountable.main import app
 from accountable.schema import organizations
 from conftest import BASE_URL
+from fastapi.testclient import TestClient
+from sqlalchemy import select
 
 
 def test_data_written_through_one_engine_is_there_through_a_new_one(client, make, fresh_db):

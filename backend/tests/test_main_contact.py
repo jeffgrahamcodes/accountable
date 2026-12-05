@@ -5,7 +5,13 @@ def test_a_main_contact_from_another_organization_is_refused(client, make):
     harbor = make.org("Harbor Point Logistics")
     fernwood = make.org("Fernwood Dental")
     sam = make.contact("Sam Kerr", fernwood["id"])
-    body = {"name": "X", "organization_id": harbor["id"], "contact_id": sam["id"], "value": 5000, "close_date": "2026-12-18"}
+    body = {
+        "name": "X",
+        "organization_id": harbor["id"],
+        "contact_id": sam["id"],
+        "value": 5000,
+        "close_date": "2026-12-18",
+    }
     reply = client.post("/api/deals", json=body)
     assert reply.status_code == 422
     assert reply.json()["fields"] == {"contact_id": "Pick a main contact who works at Harbor Point Logistics"}

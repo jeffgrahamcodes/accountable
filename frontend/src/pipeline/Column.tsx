@@ -58,7 +58,10 @@ export const Column = memo(function Column({ stage, label, deals, totals, today,
         </div>
       </header>
       <SortableContext id={columnId(stage)} items={ids} strategy={verticalListSortingStrategy}>
-        <div ref={setNodeRef} className={isOver && deals.length === 0 ? `${styles.cards} ${styles.over}` : styles.cards}>
+        <div
+          ref={setNodeRef}
+          className={isOver && deals.length === 0 ? `${styles.cards} ${styles.over}` : styles.cards}
+        >
           {deals.map((deal) => (
             <DealCard key={deal.id} deal={deal} today={today} onOpen={onOpen} />
           ))}

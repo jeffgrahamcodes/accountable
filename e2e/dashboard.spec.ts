@@ -36,14 +36,20 @@ async function openDashboard(page: Page) {
 test('the summary line and the four figures match /api/dashboard', async ({ page }) => {
   const d = await apiGet<Dashboard>(page, '/dashboard');
   await openDashboard(page);
-  await expect(page.getByText(`Thursday, December 3. ${plural(d.summary.overdue, 'follow-up')} overdue, ${d.summary.due} due this week.`)).toBeVisible();
+  await expect(
+    page.getByText(
+      `Thursday, December 3. ${plural(d.summary.overdue, 'follow-up')} overdue, ${d.summary.due} due this week.`,
+    ),
+  ).toBeVisible();
   await expect(tile(page, 'Open pipeline')).toContainText(money(d.open_pipeline.value));
   await expect(tile(page, 'Open pipeline')).toContainText(`${d.open_pipeline.count} open deals`);
   await expect(tile(page, 'Expected revenue')).toContainText(money(d.expected_revenue));
   await expect(tile(page, 'Won this month')).toContainText(money(d.won_this_month.value));
   await expect(tile(page, 'Won this month')).toContainText(plural(d.won_this_month.count, 'deal'));
   await expect(tile(page, 'Win rate')).toContainText(`${d.win_rate.percent}%`);
-  await expect(tile(page, 'Win rate')).toContainText(`${d.win_rate.won} of ${d.win_rate.closed} closed, last 12 months`);
+  await expect(tile(page, 'Win rate')).toContainText(
+    `${d.win_rate.won} of ${d.win_rate.closed} closed, last 12 months`,
+  );
   // The sample data's promises.
   expect(d.summary).toEqual({ overdue: 8, due: 12 });
   expect(d.open_pipeline.count).toBe(70);
@@ -65,7 +71,9 @@ test('marking a deal won changes Won this month and the win rate', async ({ page
   await expect(tile(page, 'Won this month')).toContainText(plural(won, 'deal'));
   const rate = Math.round(((before.win_rate.won + 1) * 100) / (before.win_rate.closed + 1));
   await expect(tile(page, 'Win rate')).toContainText(`${rate}%`);
-  await expect(tile(page, 'Win rate')).toContainText(`${before.win_rate.won + 1} of ${before.win_rate.closed + 1} closed`);
+  await expect(tile(page, 'Win rate')).toContainText(
+    `${before.win_rate.won + 1} of ${before.win_rate.closed + 1} closed`,
+  );
 });
 
 test('adding an overdue follow-up changes the summary line', async ({ page }) => {

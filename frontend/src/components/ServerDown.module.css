@@ -1,7 +1,23 @@
 .wrap {
-  max-width: 560px; margin: 96px auto 0; padding: 32px;
-  background: var(--panel); border-radius: var(--radius-panel); box-shadow: var(--shadow);
-  display: flex; gap: 16px; align-items: flex-start;
+  max-width: 560px;
+  margin: 96px auto 0;
+  padding: 32px;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow);
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
 }
-.icon { width: 24px; height: 24px; flex: none; color: var(--alert-text); margin-top: 2px; }
-.text { font-family: var(--serif); font-size: 22px; line-height: 1.3; }
+.icon {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: var(--alert-text);
+  margin-top: 2px;
+}
+.text {
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.3;
+}

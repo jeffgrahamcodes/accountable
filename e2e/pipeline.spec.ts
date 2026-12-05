@@ -23,7 +23,7 @@ const column = (page: Page, stage: Stage) => page.locator(`section[data-stage="$
 const cards = (page: Page, stage: Stage) => column(page, stage).locator('[data-deal-id]');
 const card = (page: Page, id: number) => page.locator(`[data-deal-id="${id}"]`);
 const ids = async (page: Page, stage: Stage) =>
-  (await cards(page, stage).evaluateAll((els) => els.map((el) => Number(el.getAttribute('data-deal-id')))));
+  await cards(page, stage).evaluateAll((els) => els.map((el) => Number(el.getAttribute('data-deal-id'))));
 const sum = (deals: Deal[], f: (d: Deal) => number) => deals.reduce((s, d) => s + f(d), 0);
 
 async function openBoard(page: Page) {
@@ -62,9 +62,12 @@ async function drag(page: Page, source: Locator, target: Locator) {
   await page.mouse.up();
 }
 
-const moveResponse = (page: Page) => page.waitForResponse((r) => r.url().includes('/move') && r.request().method() === 'POST');
+const moveResponse = (page: Page) =>
+  page.waitForResponse((r) => r.url().includes('/move') && r.request().method() === 'POST');
 
-test('dragging a card to another column changes its stage and probability, and the Deals table shows both', async ({ page }) => {
+test('dragging a card to another column changes its stage and probability, and the Deals table shows both', async ({
+  page,
+}) => {
   await openBoard(page);
   const board = await apiGet<Pipeline>(page, '/pipeline');
   const deal = board.columns.new[0];
@@ -123,7 +126,12 @@ test('the totals change before the server replies, and a failed move puts the ca
 }) => {
   await openBoard(page);
   const board = await apiGet<Pipeline>(page, '/pipeline');
-  const open = [...board.columns.new, ...board.columns.qualified, ...board.columns.proposal, ...board.columns.negotiation];
+  const open = [
+    ...board.columns.new,
+    ...board.columns.qualified,
+    ...board.columns.proposal,
+    ...board.columns.negotiation,
+  ];
   const deal = board.columns.proposal[0];
   const totals = page.getByTestId('board-totals');
   await expect(totals).toHaveText(
@@ -141,7 +149,9 @@ test('the totals change before the server replies, and a failed move puts the ca
     `${rest.length} open deals worth ${money(sum(rest, (d) => d.value))}, with ${money(sum(rest, (d) => d.expected_revenue))} expected.`,
   );
   const proposalLeft = board.columns.proposal.slice(1);
-  await expect(column(page, 'proposal').getByTestId('column-value')).toHaveText(money(sum(proposalLeft, (d) => d.value)));
+  await expect(column(page, 'proposal').getByTestId('column-value')).toHaveText(
+    money(sum(proposalLeft, (d) => d.value)),
+  );
   await expect(column(page, 'won').getByTestId('column-value')).toHaveText(
     money(sum(board.columns.won, (d) => d.value) + deal.value),
   );
@@ -154,7 +164,10 @@ test('the totals change before the server replies, and a failed move puts the ca
   // A failing move: the card goes back and a message says why.
   consoleGuard.allow(/status of 409/);
   await page.route('**/api/deals/*/move', (route) =>
-    route.fulfill({ status: 409, json: { message: 'That place in Lost has changed. Refresh the board and try again.' } }),
+    route.fulfill({
+      status: 409,
+      json: { message: 'That place in Lost has changed. Refresh the board and try again.' },
+    }),
   );
   const other = board.columns.proposal[1];
   const before = await ids(page, 'proposal');
@@ -233,7 +246,11 @@ test('two drags in quick succession both land where they were dropped, and stay 
 
   const expectPlaces = async () => {
     expect((await ids(page, 'qualified'))[0]).toBe(a.id);
-    expect((await ids(page, 'proposal')).slice(0, 3)).toEqual([board.columns.proposal[0].id, b.id, board.columns.proposal[1].id]);
+    expect((await ids(page, 'proposal')).slice(0, 3)).toEqual([
+      board.columns.proposal[0].id,
+      b.id,
+      board.columns.proposal[1].id,
+    ]);
   };
   await expectPlaces();
   await page.reload();
