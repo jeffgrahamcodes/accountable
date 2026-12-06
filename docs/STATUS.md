@@ -211,16 +211,16 @@ AGENTS.md says to read `docs/spec.md` first, then only the area files a change t
 
 Three code comments still point at sections of the old `spec.md` (`frontend/src/styles/tokens.css`, `frontend/src/styles/tokens.test.ts` and `e2e/theme.spec.ts`). They're left for a change that touches that code.
 
-## Multi-user: built, waiting on the checks against Supabase and Render
+## Multi-user: deployed
 
 `docs/changes/multi-user/intent.md` is agreed. The spec now describes the product with sign-in, search, the user menu and Render: three new area files (`auth.md`, `search.md`, `deploy.md`), four new decisions (9 to 12), and changes to the other area files.
 
 `docs/changes/multi-user/plan.md` groups the files into ten parts that don't share a file, and orders the work in four phases: sign-in and the database, search, the user menu, then Render.
 
-- Phase 1, sign-in and the database: built. `npm run check` passes: 197 backend tests, 449 frontend tests and 57 end-to-end tests. Alembic builds the tables, a new database gets the sample data once, and `npm run seed` refuses Postgres. Every `/api` route checks the Supabase token, and records, activities and stage changes record who did them. The sign-in screen, the session and its renewal, and who on record pages and timelines are in the frontend. The stand-in sign-in serves `npm run dev:local` and the end-to-end tests. Waiting on the person's Supabase setup (plan, Phase 1 step 7).
+- Phase 1, sign-in and the database: built. `npm run check` passes: 197 backend tests, 449 frontend tests and 57 end-to-end tests. Alembic builds the tables, a new database gets the sample data once, and `npm run seed` refuses Postgres. Every `/api` route checks the Supabase token, and records, activities and stage changes record who did them. The sign-in screen, the session and its renewal, and who on record pages and timelines are in the frontend. The stand-in sign-in serves `npm run dev:local` and the end-to-end tests. The Supabase project is set up (Deployed, below).
 - Phase 2, search: built. `npm run check` passes: 209 backend tests, 457 frontend tests and 62 end-to-end tests. `GET /api/search` matches part of a name in any case, with a SQLite `lower()` that folds every letter as Postgres's does. The top bar above every page holds the search box. At full volume its results show 180 to 200ms after the last key, 150ms of it the wait for typing to stop.
 - Phase 3, the user menu: built. `npm run check` passes: 472 frontend tests and 67 end-to-end tests. The menu under your initials holds your name and email, Light, Dark or System, and Sign out. System is the default and follows the device as it switches. The sidebar's toggle is gone. Signing out ends the session at the sign-in service, signs out every open tab, and clears every piece of data the app was holding. ui-check now runs against `npm run dev:local` and signs in as a stand-in person.
-- Phase 4, Render: built, waiting on the person's checks against Supabase and Render. `npm run check` passes: 232 backend tests, 472 frontend tests and 67 end-to-end tests. Today is in `ACCOUNTABLE_TIMEZONE` (decision 10). `uvicorn --factory accountable.main:built_app` serves `frontend/dist/` beside the API, with no docs pages, and answers Render's host name. `render.yaml` describes the free web service. `npm run build` and `npm start` work as `deploy.md` says. The built app was run on this computer against the stand-in sign-in and a scratch database: signing in, search, a reload and a clean console in Chrome.
+- Phase 4, Render: built and deployed. `npm run check` passes: 232 backend tests, 472 frontend tests and 67 end-to-end tests. Today is in `ACCOUNTABLE_TIMEZONE` (decision 10). `uvicorn --factory accountable.main:built_app` serves `frontend/dist/` beside the API, with no docs pages, and answers Render's host name. `render.yaml` describes the free web service. `npm run build` and `npm start` work as `deploy.md` says. The built app was run on this computer against the stand-in sign-in and a scratch database: signing in, search, a reload and a clean console in Chrome.
 
 ### Decided during the build
 
@@ -246,8 +246,15 @@ These differ from, or add to, what `docs/changes/multi-user/plan.md` says. The s
   - **SQLite saves take the write lock as they begin** (`BEGIN IMMEDIATE`), so two saves at once wait for each other rather than the second failing with "database is locked" (`running.md`). Reads still begin as before.
 - **The Render region** in `render.yaml` is `virginia`, nearest the team in New York. Change it to the Supabase project's region before creating the service.
 
-### Left for the person
+### Deployed
 
-- **Phase 1, step 7:** in Supabase, check the JWT signing key is ECC (P-256), turn off sign-ups, add two people with access and display names (Adding people), fill in `.env`, then run `npm run dev`: sign in, add and change a record, log an activity and check the names. Check that the security advisor lists no table without row level security, `alembic_version` included, and that someone added without access is refused with its message. Anyone added before the access check needs the SQL in Adding people before they can use Accountable.
-- **Phase 4, step 4:** run `npm start` and go through `testing.md`'s checks against Supabase (criterion 6), then create the Render service from `render.yaml`, enter the three settings, and do the same checks on the onrender.com address. The first deploy's build log shows `node --version` (plan, Risk 14).
-- **Then (Phase 4, step 6):** the reviewer has reviewed the branch, and its Important finding is fixed (Decided during the build). Of its two smaller findings, the failed key fetch is fixed with the independent review's, and one is open: a person can change their own display name, so "Added by" can name someone else. The independent review's nit is open too: the replies to adding and changing an activity don't carry `added_by` and `changed_by`, which the plan promised. ui-check checks `npm run dev:local` in both modes, and `docs/IMPROVE.md` is followed before the merge.
+- **Render runs `main`** from `024051e`, against the team's Supabase project, with sign-ups turned off there.
+- **The first sign-in on Render was refused** with the no-access message, because the one account had been made before decision 13. The SQL in Adding people gave it access and a display name, and the next sign-in worked. Anyone added before decision 13 needs the same.
+- **The checks by hand on Render passed** (criterion 6): signing in and out, adding, editing and moving, search, each theme, the names on records and timelines, and row level security on every table in Supabase's security advisor.
+- **`people` keeps a row for an earlier Supabase account** with the same email, deleted and made again. Anything it added shows the email rather than the name.
+
+### Still open
+
+- **The reviewer's smaller finding:** a person can change their own display name, so "Added by" can name someone else.
+- **The independent review's nit:** the replies to adding and changing an activity don't carry `added_by` and `changed_by`, which the plan promised.
+- **Not recorded as done:** ui-check in both modes, and `docs/IMPROVE.md` before the merge.
